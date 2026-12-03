@@ -183,6 +183,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .lrow button{width:34px;height:32px;border-radius:7px;background:#26302b;font-size:18px;font-weight:900;color:#fff}.lrow b{font-size:24px;min-width:30px}
 .lx{font-size:11px;color:#9aa;margin-top:3px;text-decoration:underline}
 .acts button{padding:11px 2px;border-radius:9px;background:#1f2a25;font-weight:700;font-size:15px;color:#f4f7f2;white-space:nowrap}
+.acts button:disabled{opacity:.35}
 .acts button.ron{background:#b52b33}.acts button.tsumo{background:#1f6fb8}
 .acts button.sm{font-size:14px;padding:9px 2px;white-space:nowrap;background:transparent;border:1.5px solid #34413b}
 </style>
@@ -281,6 +282,7 @@ const FIREBASE_CONFIG = {
  window.claude={use:async n=>{try{const r=await ready;if(n==='db')return r.db;if(n==='user')return{id:async()=>r.uid};return null}catch(e){console.warn(e);return null}}};
 })();
 </script>
+
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -419,7 +421,8 @@ const pname=pid=>{const p=S.players.find(x=>x.id===pid);return p?p.name:'(削除
 const windOf=i=>WINDS[(i-G().dealer+N())%N()];
 const newSt=()=>({hands:0,agari:0,agariPts:0,tsumo:0,houju:0,houjuPts:0,riichi:0,riichiAgari:0,ryu:0,tenpai:0,maxAgari:0});
 function roundLabel(g){const n=g.players.length;return WINDS[g.wind]+(g.dealer+1)+'局'}
-function snapshot(){const g=G();const c=JSON.parse(JSON.stringify(g));delete c.hist;g.hist.push(c);if(g.hist.length>30)g.hist.shift()}
+function cloneG(g){const c=JSON.parse(JSON.stringify(g));delete c.hist;delete c.redo;return c}
+function snapshot(){const g=G();g.hist.push(cloneG(g));if(g.hist.length>30)g.hist.shift();g.redo=[]}
 function logLine(s){const g=G();g.log.push(roundLabel(g)+' '+g.honba+'本場　'+s)}
 function touch(){G().t=Date.now();saveCurrent()}
 
@@ -660,7 +663,7 @@ function renderTable(){
  <div class="csum ${csum===0?'ok':'ng'}">チップ合計 <b class="num">${csum>0?'+':''}${csum}</b>${csum===0?' ✓':' ずれ'}</div>
  <div class="mic"><button class="${mic.on?'on':''}" data-act="mic" aria-label="音声認識"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="ml">${mic.label}</div>${mid}</div>
  ${la}
- <div class="acts"><button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo">↶取消</button><button class="sm" data-act="open-edit">修正</button><button class="sm wide" data-act="tmenu">終了・他</button></div>`;
+ <div class="acts"><button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo"${G().hist.length?'':' disabled'}>↶戻す</button><button class="sm" data-act="redo"${(G().redo||[]).length?'':' disabled'}>↷進む</button><button class="sm" data-act="open-edit">修正</button><button class="sm" data-act="tmenu">終了・他</button></div>`;
 }
 
 /* ---------- 操作：リーチ・和了・流局 ---------- */
@@ -808,7 +811,22 @@ const LV_TOKENS=[
 function findLevel(t){let best=null,last=null;for(let i=0;i<t.length;){let hit=null;for(const [re,lv] of LV_TOKENS){const m=t.slice(i).match(re);if(m){hit=[lv,m[0].length];break}}
   if(hit){last=hit[0];if(!best||LV_RANK[hit[0]]>LV_RANK[best])best=hit[0];i+=hit[1]}else i++}
  return best}
-const SLANG=[[/ザンク|ざんく/g,3900],[/ゴンニー?|ごんにー?/g,5200],[/ゴッパー?|ごっぱー?/g,5800],[/チッチー?|ちっちー?/g,7700],[/クンロク|くんろく/g,9600]];
+// 点数の俗称（ひらがなで書けばカタカナにも一致）。値が文字列ならそのまま置き換え（ツモの「子 親」など）。short:true は日常会話と紛らわしいので短い発話のときだけ使う
+const KK=p=>{let o='',inB=false;for(const c of p){if(c==='['&&!inB){inB=true;o+=c;continue}if(c===']'&&inB){inB=false;o+=c;continue}if(/[ぁ-ゖ]/.test(c)){const k=String.fromCharCode(c.charCodeAt(0)+0x60);o+=inB?c+k:'['+c+k+']'}else if(c==='ー'&&!inB)o+='[ーう]';else o+=c}return new RegExp(o,'g')};
+const SLANG=[
+ // ツモの組み合わせ（長いものから）
+ ['(?:いち|せん)さんにー?ろく','1300 2600'],['いちろくざんにー?','1600 3200'],['(?:いち|せん)にー?せん','1000 2000'],
+ ['ごっと[おうー]?','500 1000'],['さん[ぼほぽ]ん\\s*ご[ほぼぽ]ん','300 500'],['ごみ','300 500',true],
+ // ロン
+ ['にー?よんまるぜっと','24000'],['ぴんぴんろく','11600'],['くんろく','9600'],['はちなな','8700'],
+ ['なな\\s*なな|ちっち[いー]?','7700'],['ろくぱー?','6800'],['ろくよん','6400'],['ごっぱー?','5800'],['ご[んー]にー?|ごんにい','5200'],
+ ['よんぱー?','4800'],['よんごー?','4500'],['ざんく|ざんきゅ[うー]?|さんきゅ[うー]','3900'],['さんきゅー|サンキュー','3900',true],['ざんにー?','3200'],
+ ['にっく|にっきゅ[うー]?','2900'],['肉','2900',true],['に[んー]ろく','2600'],['にー?よん(?!まる)','2400'],['にーさん','2300'],['兄さん','2300',true],
+ ['いんぱ[ちー]','18000'],['じゅ[うー]?ろっ?[ぽほ]ん|じゅ[うー]?ろく','1600'],['いちろく','1600'],['じゅ[うー]?さん[ぼほぽ]ん|じゅ[うー]さん(?!ぜん)','1300'],['(?:いち|せん)さん(?!ぜん)','1300'],
+ ['いちごー?','1500',true],
+ // 「〇本」=〇百（ひらがな）
+ ['なな[ほぼぽ]ん','700'],['ご[ほぼぽ]ん','500'],['よん[ほぼぽ]ん','400'],['さん[ぼほぽ]ん','300'],['ろっ[ぽほ]ん','600'],['はっ[ぽほ]ん','800'],['きゅう[ほぼぽ]ん','900'],['に[ほぼぽ]ん','200']
+].map(([p,v,short])=>[KK(p),String(v),!!short]);
 function kanNum(m){const D={'〇':0,'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9},U={'十':10,'百':100,'千':1000};let total=0,sec=0,num=0,has=false;
  for(const tk of m.match(/\d+|./g)){if(/^\d+$/.test(tk)){num=+tk;has=true}else if(tk in D){num=num*10+D[tk];has=true}else if(tk in U){sec+=(has?num:1)*U[tk];num=0;has=false}else if(tk==='万'){total+=((sec+num)||1)*10000;sec=0;num=0;has=false}}return total+sec+num}
 // ひらがなの数（にせん・はっせん・さんびゃく…）を漢数字に
@@ -833,7 +851,9 @@ function parseUtter(raw,strict){
  if(/リーチ|りーち|リイチ|りいち|立直|リーチー/.test(t)&&!/\d/.test(t)){if(!strict||len<=10)return {kind:'riichi'};return null}
  if(strict&&len>36)return null;
  const level=findLevel(t);
- let slang=false;for(const [re,v] of SLANG)if(re.test(t)){slang=true;t=t.replace(re,' '+v+' ')}
+ let slang=false;for(const [re,v,short] of SLANG){re.lastIndex=0;if(!re.test(t))continue;re.lastIndex=0;if(short&&strict){re.lastIndex=0;const mm=t.match(re);if(len>(mm?mm[0].length:0)+3)continue}re.lastIndex=0;slang=true;t=t.replace(re,' '+v+' ')}
+ // 「3本5本」「13本」= 300・500、1300（本場は除く）
+ t=t.replace(/(\d{1,2})\s*本(?!場)/g,(m,n)=>{const v=+n*100;if(v>=100&&v<=3900){slang=true;return ' '+v+' '}return m});
  const onlyNum=/^[\d\s]+$/.test(t.trim());let chips=null,chipsAll=false;const cm=t.match(/(\d+)\s*枚\s*(オール|おーる)?/);if(cm){chips=+cm[1];chipsAll=!!cm[2];t=t.replace(cm[0],' ')}
  const noChip=/チップ\s*(?:なし|無し|ゼロ|0)|ノーチップ|チップ無|なしなし|(?:^|\s)なし(?:\s|$)|ゼロ枚|0枚/.test(t);if(noChip&&chips===null)chips=0;
  const hasRon=/ロン|ろん|論/.test(t),hasTsumo=/ツモ|つも|自摸|積も/.test(t),hasAll=/オール|おーる/.test(t),hasTen=/点/.test(t),hasChipWord=/チップ|ちっぷ/.test(t);
@@ -960,7 +980,7 @@ const MODALS={
  rename(){return `<h3>名前を変更</h3><div class="row" style="border:0"><input class="text" id="renameIn" value="${esc(M.name)}" maxlength="12" enterkeyhint="done" data-enter="rename"></div><div class="btns"><button data-act="close">やめる</button><button class="ok" data-act="rename-ok">保存</button></div>`},
  voicehelp(){return `<h3>音声認識の使い方</h3><div class="note" style="color:var(--ink)">
   <p>卓の中央のマイクを押すと聞き取りを始めます（もう一度押すと停止）。認識した言葉は中央に小さく表示されます。</p>
-  <p style="margin-top:8px"><b>点数申告の例</b><br>「8000」「ロン、7700」「2000・4000」「4000オール」「満貫」「ハネマン ツモ」「ザンク」「8000、2枚」「チップ2枚オール」</p>
+  <p style="margin-top:8px"><b>点数申告の例</b><br>「8000」「ロン、7700」「2000・4000」「4000オール」「満貫」「ハネマン ツモ」「ザンク」「ニック」「ゴンニー」「チッチー」「ピンピンロク」「3本5本」「ゴミ」「ゴットー」「イチサンニーロク」「8000、2枚」「チップ2枚オール」</p>
   <p style="margin-top:8px"><b>リーチ</b><br>「リーチ」とだけ言うと、誰の宣言かを選ぶ画面が出ます（声で人を区別できないため）。</p>
   <p style="margin-top:8px"><b>雑談と区別する工夫</b><br>・点数表に実在する点数（1000、7700、12000など）だけを候補にします<br>・「円」「時」「人」などが付いた数字は無視します<br>・「誤反応を減らす」がオンなら、短い発声で「ロン・ツモ・点・オール・枚」や満貫などの言葉を含むものだけを拾います<br>・同じ申告が続いても1回だけ反応します<br>・必ず確認画面が出るので、誤認識は「キャンセル」で消せます</p>
   <p style="margin-top:8px"><b>和了直後のチップ申告</b><br>和了の登録から25秒以内に「2枚」「チップ3枚」と聞こえたら、その和了に追加するか確認します。</p>
@@ -1004,7 +1024,8 @@ document.addEventListener('click',e=>{
   case 'open-tsumo':openAgari({type:'tsumo'});break;
   case 'open-ryu':openModal('ryu',{tenpai:g.players.map((p,i)=>p.riichi?i:-1).filter(i=>i>=0),abort:false});break;
   case 'open-move':openModal('move',{from:null,to:null,pts:0,chips:0});break;
-  case 'undo':if(!g.hist.length){toast('取り消せる操作がありません');break}{lastAgari=null;const prev=g.hist.pop();const hist=g.hist;S.current={...prev,hist};touch();renderTable();toast('1つ前の状態に戻しました')}break;
+  case 'undo':if(!g.hist.length){toast('取り消せる操作がありません');break}{lastAgari=null;cancelPending();const cur=cloneG(g);const prev=g.hist.pop();const hist=g.hist,redo=(g.redo||[]).concat([cur]).slice(-30);S.current={...prev,hist,redo};touch();renderTable();toast('1つ前の状態に戻しました')}break;
+  case 'redo':if(!g.redo||!g.redo.length){toast('やり直せる操作がありません');break}{lastAgari=null;cancelPending();const next=g.redo.pop();const redo=g.redo,hist=g.hist.concat([cloneG(g)]).slice(-30);S.current={...next,hist,redo};touch();renderTable();toast('取り消した操作をやり直しました')}break;
   case 'tmenu':openModal('tmenu',{});break;
   case 'room-open':openModal('room',{code:'',copy:true});setTimeout(()=>$('#roomIn')&&$('#roomIn').focus(),50);break;
   case 'room-gen':{const inp=$('#roomIn');M.code=fmtCode(newCode());if(inp)inp.value=M.code;break}
