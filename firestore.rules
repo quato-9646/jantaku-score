@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 部屋のデータ（中身は部屋コードで暗号化済み。場所もコードから計算するので、コードを知らないと見つけられない）
+    match /rooms/{rid}/items/{key} {
+      allow get, list: if request.auth != null;
+      allow delete: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['iv', 'ct', 't'])
+        && request.resource.data.iv is string
+        && request.resource.data.ct is string
+        && request.resource.data.ct.size() < 900000;
+    }
+    // 各端末の個人データ（本人の端末だけが読み書きできる）
+    match /data/users/{uid}/{key} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

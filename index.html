@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>雀卓スコア</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* 方針: メニューは紙のような明るい面＋罫線、対局画面は卓の緑。カードは多用せず、罫線と余白で区切る */
+:root{--bg:#f4f3ee;--ink:#1b211e;--sub:#5f6862;--line:#dcdbd2;--soft:#e9e8e1;--accent:#167045;--accent-ink:#fff;--red:#c8323a;--amber:#e6a417;--blue:#2563a8;--felt:#0f5536;--strip:#176b45;--center:#0c1411;--font:'Zen Kaku Gothic New',system-ui,sans-serif;--num:'Barlow Semi Condensed','Zen Kaku Gothic New',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#131715;--ink:#eef1ec;--sub:#9ba59e;--line:#2b322e;--soft:#1d2320;--accent:#2a9a63;--blue:#5b9be0}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:500;font-size:16px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== メインメニュー ===== -->
+<style>
+#menu{min-height:100%;padding-bottom:84px}
+.top{display:flex;align-items:baseline;justify-content:space-between;padding:20px 20px 8px}
+.top h1{font-size:24px;font-weight:900;letter-spacing:.04em}
+.top h1 span{color:var(--accent)}
+.sync{font-size:12px;color:var(--sub)}
+.page{padding:0 20px;max-width:720px;margin:0 auto}
+.sec{margin-top:22px}
+.sec>h2{font-size:13px;color:var(--sub);font-weight:700;letter-spacing:.08em;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);min-height:52px}
+.row .lab{flex:1;min-width:0}
+.row .lab small{display:block;color:var(--sub);font-size:12px;line-height:1.4}
+.big-btn{display:block;width:100%;padding:16px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:18px;text-align:center}
+.big-btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.room{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.room small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.room .code{display:block;font-size:24px;letter-spacing:.06em;margin:2px 0}
+.codebig{font-size:34px;text-align:center;letter-spacing:.08em;padding:18px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);margin-top:10px}
+.live{margin-top:10px;padding:10px 12px;border-left:4px solid var(--accent);background:var(--soft);border-radius:0 8px 8px 0}
+.live .lh{font-size:13px;margin-bottom:4px}.live .lr{display:flex;align-items:baseline;gap:10px;padding:3px 0}.live .lr span{flex:1}.live .lr b{font-size:20px}.live .lr small{font-size:12px;color:var(--sub);min-width:62px;text-align:right}
+.rk{font-style:normal;font-size:11px;background:var(--amber);color:#1b1300;padding:0 5px;border-radius:4px;font-weight:900}
+.resume{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.resume b{font-size:18px}
+.link{color:var(--accent);font-weight:700}
+.danger{color:var(--red);font-weight:700}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;padding:10px 0 12px;font-size:13px;color:var(--sub);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--accent)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;flex-shrink:0}
+.seg button{padding:7px 12px;font-size:14px;font-weight:700}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex-shrink:0;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw.on{background:var(--accent)}.sw.on::after{left:23px}
+.stepper{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.stepper button{width:34px;height:34px;border:1.5px solid var(--line);border-radius:8px;font-size:18px;font-weight:700}
+.stepper input{width:84px;text-align:right;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:transparent}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chipsel button{padding:4px 10px;border:1.5px solid var(--line);border-radius:999px;font-size:13px;font-weight:700}
+.chipsel button.on{border-color:var(--accent);color:var(--accent)}
+.empty{color:var(--sub);padding:18px 0;font-size:14px}
+table.dt{width:100%;border-collapse:collapse;font-size:14px}
+table.dt th{font-size:12px;color:var(--sub);font-weight:700;text-align:right;padding:8px 6px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+table.dt td{padding:11px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.dt th:first-child,table.dt td:first-child{text-align:left}
+table.dt tr.tap{cursor:pointer}
+.pos{color:var(--blue)}.neg{color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.metrics div{padding:12px 4px;border-bottom:1px solid var(--line)}
+.metrics small{display:block;font-size:12px;color:var(--sub)}
+.metrics b{font-size:22px}
+.bar{display:flex;height:26px;border-radius:4px;overflow:hidden;margin-top:8px}
+.bar span{display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:700;min-width:0}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:transparent}
+.back{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--accent);padding:10px 0}
+.matrix td,.matrix th{text-align:center!important;padding:8px 4px!important}
+.matrix td.self{color:var(--line)}
+</style>
+<div id="menu">
+  <header class="top"><h1>雀卓<span>スコア</span></h1><div class="sync" id="sync">端末に保存</div></header>
+  <main class="page" id="menuBody"></main>
+  <nav class="tabs" id="tabs">
+    <button data-act="tab" data-tab="play" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>対局</button>
+    <button data-act="tab" data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>データ</button>
+    <button data-act="tab" data-tab="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>ルール</button>
+    <button data-act="tab" data-tab="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.5 3.5 5.2"/></svg>プレイヤー</button>
+  </nav>
+</div>
+
+<!-- ===== 席決め ===== -->
+<style>
+#setup{min-height:100%;padding-bottom:30px}
+.board{position:relative;width:100%;max-width:380px;aspect-ratio:1;margin:18px auto 0;display:grid;grid-template-columns:1fr 1.25fr 1fr;grid-template-rows:1fr 1.25fr 1fr;gap:8px}
+.board .mid{grid-area:2/2;background:var(--felt);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;text-align:center;line-height:1.5;padding:6px}
+.slot{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px}
+.slot.s-top{grid-area:1/2}.slot.s-bottom{grid-area:3/2}.slot.s-left{grid-area:2/1}.slot.s-right{grid-area:2/3}
+.slot select{width:100%;padding:8px 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:700;font-size:15px}
+.slot .w{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.wind{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:5px;background:var(--ink);color:var(--bg);font-weight:900;font-size:15px}
+.wind.oya{background:var(--red);color:#fff}
+.oya-btn{font-size:12px;font-weight:700;padding:3px 8px;border:1.5px solid var(--line);border-radius:6px}
+.oya-btn.on{border-color:var(--red);color:var(--red)}
+.note{font-size:13px;color:var(--sub);margin-top:10px;line-height:1.6}
+</style>
+<div id="setup" hidden>
+  <header class="top"><button class="back" data-act="go-menu">‹ 戻る</button><div></div></header>
+  <main class="page" id="setupBody"></main>
+</div>
+
+<!-- ===== 対局画面 ===== -->
+<style>
+#table[hidden],#setup[hidden],#menu[hidden]{display:none!important}
+#table{position:fixed;inset:0;background:var(--felt);display:grid;grid-template-columns:var(--side,92px) 1fr var(--side,92px);grid-template-rows:var(--tb,128px) 1fr var(--tb,128px);gap:6px;padding:6px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom));color:#f4f7f2;user-select:none;-webkit-user-select:none;overflow:hidden}
+.cell{position:relative;min-width:0;min-height:0}
+.c-top{grid-area:1/1/2/4}.c-bottom{grid-area:3/1/4/4}.c-left{grid-area:2/1}.c-right{grid-area:2/3}.c-center{grid-area:2/2}
+.pin{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
+.c-top .pin{transform:translate(-50%,-50%) rotate(180deg)}
+.c-left .pin{transform:translate(-50%,-50%) rotate(90deg)}
+.c-right .pin{transform:translate(-50%,-50%) rotate(-90deg)}
+.pl{position:absolute;inset:0;background:var(--strip);border-radius:12px;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:1fr auto;align-items:center;column-gap:12px;padding:8px 12px 8px 12px;border:2px solid transparent}
+.pl.empty{background:transparent;border:2px dashed rgba(255,255,255,.18);display:flex;justify-content:center;color:rgba(255,255,255,.35);font-size:14px}
+.pl .wd{grid-row:1/3;width:54px;height:54px;border-radius:9px;background:#f4f7f2;color:#0c1411;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;position:relative}
+.pl.oya .wd{background:var(--red);color:#fff}
+.pl.oya .wd::after{content:"親";position:absolute;bottom:-9px;font-size:11px;background:#fff;color:var(--red);padding:0 5px;border-radius:4px;line-height:16px}
+.pl .main{min-width:0;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+.pl .nm{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.pl .sc{font-size:clamp(34px,10.5vw,50px);line-height:1;letter-spacing:.01em}
+.pl{grid-template-columns:auto 1fr auto auto}
+.pl .sub{grid-column:2/5;display:flex;gap:5px;align-items:center;margin-top:4px}
+.pl .sub button{flex:1;min-width:0;height:30px;border-radius:7px;background:rgba(0,0,0,.22);border:1.5px solid rgba(255,255,255,.25);color:#fff;font-family:var(--num);font-weight:700;font-size:15px}
+.pl .sub button.m{color:#ffb3b6}.pl .sub button.p{color:#b7f0cf}
+.pl .cc{grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;height:46px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.25);line-height:1}
+.pl .cc small{font-size:10px;opacity:.8;font-weight:700}.pl .cc b{font-family:var(--num);font-size:24px}
+.pl .wd{grid-column:1}.pl .main{grid-column:2;grid-row:1}.pl .cc{grid-column:3}.pl .rb{grid-column:4}
+.pl .nmrow{display:flex;gap:8px;align-items:baseline;min-width:0}
+.pl.side{grid-template-columns:auto auto auto 1fr auto;grid-template-rows:1fr;padding:6px 12px}
+.pl.side .sub{grid-row:1;grid-column:4;margin:0;max-width:300px}
+.pl.side .rb{grid-column:5}
+.pl .diff{font-family:var(--num);font-size:17px;color:#ffe08a;white-space:nowrap}
+.pl .rb{grid-row:1;width:64px;height:40px;border-radius:8px;border:2px solid rgba(255,255,255,.55);font-weight:900;font-size:14px;color:#fff}
+.pl.reach{border-color:var(--amber)}
+.pl.reach .rb{background:var(--amber);border-color:var(--amber);color:#1b1300}
+.pl .stick{position:absolute;top:-1px;left:50%;transform:translate(-50%,-50%);width:44%;height:9px;border-radius:5px;background:#fff;display:none}
+.pl .stick::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%)}
+.pl.reach .stick{display:block}
+.pl.base{border-color:#ffe08a}
+.rfx{position:absolute;inset:-4px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:5;border-radius:14px;animation:rflash 1.3s ease-out forwards;overflow:hidden}
+.rfx b{font-size:58px;font-weight:900;color:#fff;letter-spacing:.25em;padding-left:.25em;text-shadow:0 0 22px #e6a417,0 0 6px #000;animation:rtext 1.3s cubic-bezier(.2,1.5,.4,1) forwards}
+.rfx i{position:absolute;left:50%;top:10px;width:0;height:10px;background:#fff;border-radius:5px;transform:translateX(-50%);animation:rstick .45s .1s ease-out forwards;box-shadow:0 0 10px #fff}
+.rfx i::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%)}
+@keyframes rflash{0%{background:rgba(230,164,23,.9)}35%{background:rgba(230,164,23,.35)}100%{background:rgba(230,164,23,0)}}
+@keyframes rtext{0%{transform:scale(2.6);opacity:0}22%{transform:scale(1);opacity:1}78%{opacity:1}100%{transform:scale(1.04);opacity:0}}
+@keyframes rstick{to{width:62%}}
+.ctr{position:absolute;inset:0;background:var(--center);border-radius:14px;display:flex;flex-direction:column;align-items:center;padding:10px 7px;gap:8px;overflow:hidden}
+.round{text-align:center}
+.round b{display:block;font-size:30px;font-weight:900;line-height:1.1;letter-spacing:.06em}
+.round span{font-size:12px;opacity:.85;white-space:nowrap}
+.round .num{font-size:17px}
+.mic{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mic button{width:56px;height:56px;border-radius:50%;background:#26302b;display:flex;align-items:center;justify-content:center;border:2px solid #3a4741}
+.mic button svg{width:28px;height:28px}
+.mic button.on{background:var(--red);border-color:#ff8b8f;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,50,58,.5)}50%{box-shadow:0 0 0 10px rgba(200,50,58,0)}}
+.heard{font-size:12px;opacity:.65;min-height:36px;text-align:center;line-height:1.5;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.acts{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts button.wide{grid-column:span 2}
+.csum{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.csum.ok{background:rgba(42,154,99,.25);color:#9ee6bd}.csum.ng{background:var(--red);color:#fff}
+.csum b{font-size:15px}
+.ml{font-size:11px;font-weight:700;text-align:center}
+.pend{width:100%;background:#2a2410;border:1.5px solid var(--amber);border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.3}
+.pend small{font-size:11px;font-weight:700;color:#ffd77a}.pend b{font-size:22px;color:#fff}
+.pbtn{display:flex;gap:4px;width:100%;margin-top:3px}.pbtn button{flex:1;padding:6px 0;border-radius:6px;background:var(--amber);color:#1b1300;font-weight:900;font-size:12px}.pbtn button+button{background:transparent;border:1px solid #6b5a2a;color:#ffd77a}
+.lab2{width:100%;border:1.5px solid #34413b;border-radius:10px;padding:6px 4px;text-align:center;line-height:1.3}
+.lab2 small{font-size:11px;font-weight:700;opacity:.85}
+.lrow{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:3px}
+.lrow button{width:34px;height:32px;border-radius:7px;background:#26302b;font-size:18px;font-weight:900;color:#fff}.lrow b{font-size:24px;min-width:30px}
+.lx{font-size:11px;color:#9aa;margin-top:3px;text-decoration:underline}
+.acts button{padding:11px 2px;border-radius:9px;background:#1f2a25;font-weight:700;font-size:15px;color:#f4f7f2;white-space:nowrap}
+.acts button.ron{background:#b52b33}.acts button.tsumo{background:#1f6fb8}
+.acts button.sm{font-size:14px;padding:9px 2px;white-space:nowrap;background:transparent;border:1.5px solid #34413b}
+</style>
+<div id="table" hidden>
+  <div class="cell c-top" data-pos="top"><div class="pin"></div></div>
+  <div class="cell c-left" data-pos="left"><div class="pin"></div></div>
+  <div class="cell c-center"><div class="ctr" id="ctr"></div></div>
+  <div class="cell c-right" data-pos="right"><div class="pin"></div></div>
+  <div class="cell c-bottom" data-pos="bottom"><div class="pin"></div></div>
+</div>
+
+<!-- ===== ダイアログ ===== -->
+<style>
+#modal{position:fixed;inset:0;background:rgba(5,10,8,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+#modal[hidden]{display:none}
+.sheet{background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:20px;font-weight:900;margin-bottom:4px}
+.sheet .q{font-size:22px;font-weight:900;text-align:center;padding:8px 0 4px}
+.sheet .q .num{font-size:30px;color:var(--accent)}
+.sheet .heardline{font-size:12px;color:var(--sub);text-align:center}
+.lbl{font-size:13px;font-weight:700;color:var(--sub);margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.pick{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;gap:6px;max-width:380px;margin:0 auto}
+.pick .pc{grid-area:2/2;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--sub);text-align:center}
+.pick button{padding:9px 4px;border:2px solid var(--line);border-radius:9px;font-weight:700;font-size:14px;line-height:1.25;min-height:48px}
+.pick button small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.pick button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.pick button.on small{color:#dff3e8}
+.pick button:disabled{opacity:.3}
+.p-top{grid-area:1/2}.p-left{grid-area:2/1}.p-right{grid-area:2/3}.p-bottom{grid-area:3/2}
+.wrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wrow .who{font-weight:900;min-width:70px}
+.wrow select{padding:7px 4px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.ptin{width:96px;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:transparent;text-align:right;font-family:var(--num);font-weight:700;font-size:20px}
+.warn{color:var(--red);font-size:12px;font-weight:700;width:100%}
+.pv{font-size:24px;min-width:80px}.sn{color:var(--sub);font-weight:700;font-size:13px}
+.arow{cursor:pointer;border-radius:8px;padding-left:6px;padding-right:6px}.arow.act{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.stbl{margin-top:8px;overflow-x:auto}
+.stbl table{width:100%;border-collapse:separate;border-spacing:4px 4px;table-layout:fixed}
+.stbl th{font-size:12px;color:var(--sub);font-weight:700;padding:0}
+.stbl thead th:first-child,.stbl tbody th{width:40px;text-align:left}
+.stbl td{padding:0}
+.stbl button{width:100%;padding:7px 0;border:1.5px solid var(--line);border-radius:6px;font-family:var(--num);font-weight:700;font-size:15px;white-space:nowrap}
+.stbl.tc button{font-size:12.5px;letter-spacing:-.02em}
+.stbl button.on,.lvs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.lvlabel{font-size:12px;color:var(--sub);font-weight:700;margin:10px 0 4px}
+.lvs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lvs button{border:1.5px solid var(--line);border-radius:8px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;line-height:1.3}
+.lvs b{font-size:14px}.lvs small{font-size:11px;font-family:var(--num);font-weight:700;opacity:.75;white-space:nowrap}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btns button{flex:1;padding:14px;border-radius:10px;font-weight:700;font-size:17px;border:2px solid var(--ink)}
+.btns button.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.btns button.ng{background:var(--red);border-color:var(--red);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;padding:8px 0}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.res td,.res th{padding:9px 4px!important}
+.log{font-size:13px;line-height:1.7}
+.urebox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:6px 0 10px;border-left:4px solid var(--amber);background:var(--soft);border-radius:0 8px 8px 0}
+.urebox label{font-weight:900;font-size:15px}.urebox small{width:100%;font-size:11px;color:var(--sub)}
+.urelist{font-size:14px;margin-top:8px;line-height:1.9}
+.logd{margin-top:14px}.logd summary{font-weight:700;color:var(--accent);cursor:pointer;padding:6px 0}
+.log div{padding:6px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+<div id="modal" hidden></div>
+<div id="toast"></div>
+
+<script>
+/* ===== Firebase の設定 =====
+   Firebase コンソールの「プロジェクトの設定 → マイアプリ → SDK の設定と構成」に出る firebaseConfig の中身を、下の null と置き換えて貼り付けてください。
+   例: const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };
+   null のままでも、部屋機能以外（記録・データ・音声認識）はこの端末の中で使えます。 */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC8JbrT8hK-tsaJpOOqbUWGfCWW-_fow3w",
+  authDomain: "mj-voice-4310a.firebaseapp.com",
+  projectId: "mj-voice-4310a",
+  storageBucket: "mj-voice-4310a.firebasestorage.app",
+  messagingSenderId: "1047545249076",
+  appId: "1:1047545249076:web:852499a6b78360152ff961"
+};
+(function(){
+ if(!FIREBASE_CONFIG){window.claude={use:async()=>null};return}
+ const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
+ const ready=(async()=>{
+  const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=A.initializeApp(FIREBASE_CONFIG);const auth=U.getAuth(app);
+  const uid=await new Promise((res,rej)=>{const un=U.onAuthStateChanged(auth,u=>{if(u){un();res(u.uid)}});U.signInAnonymously(auth).catch(rej)});
+  const fs=F.getFirestore(app);
+  const wrap=s=>({empty:s.empty,docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))});
+  const db={collection(path){const c=F.collection(fs,path);return{
+   doc(id){const r=F.doc(c,id);return{set:d=>F.setDoc(r,d),delete:()=>F.deleteDoc(r)}},
+   get:async()=>wrap(await F.getDocs(c)),
+   onSnapshot(cb,err){return F.onSnapshot(c,s=>cb(wrap(s)),err)}}}};
+  return {db,uid}})();
+ ready.catch(e=>console.warn('firebase',e));
+ window.claude={use:async n=>{try{const r=await ready;if(n==='db')return r.db;if(n==='user')return{id:async()=>r.uid};return null}catch(e){console.warn(e);return null}}};
+})();
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=n=>(Math.round(n)).toLocaleString('ja-JP');
+const sgn=(n,d=1)=>{const v=Math.round(n*Math.pow(10,d))/Math.pow(10,d);return (v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(d).replace(/\.0+$/,'')};
+const cls=n=>n>0?'pos':n<0?'neg':'';
+const WINDS=['東','南','西','北'];
+const POS=['bottom','right','top','left']; // 反時計回り（上から見て）
+const POSJ={bottom:'手前',right:'右',top:'奥',left:'左'};
+const LS='mjscore.v1';
+
+const DEFAULT_RULES={gameLength:'hanchan',westIn:true,tobi:true,agariYame:true,
+ start4:25000,return4:30000,umaBig:20,umaSmall:10,honba4:300,noten4:3000,
+ start3:35000,return3:40000,uma3:20,honba3:1000,noten3:2000,tsumoson:true,
+ kiriage:true,doubleRon:'multi',kyotakuToTop:true,rounding:'gosha',chipPoints:2000,
+ yakitori:false,yakitoriPt:10,tobiPt:0,rate:0,voiceStrict:true};
+
+let S={players:[],rules:{...DEFAULT_RULES},games:[],current:null,updated:0};
+let view='menu',tab='play',dataSub='me',dataMode='all',dataPlayer=null,pairBase=null;
+let ureTimer=null,chipSnapT=0,setup=null,M=null,diffBase=null,diffTimer=null,lastAgari=null;
+
+/* ---------- 保存（端末＋あなた専用のクラウド領域） ---------- */
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S={...S,...j,rules:{...DEFAULT_RULES,...(j.rules||{})}}}}catch(e){}}
+function saveLocal(){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+let db=null,dbUid=null;const chains={};let curTimer=null;
+function dbSet(key,data){if(!db||!dbUid)return;let ref;try{ref=db.collection('data/users/'+dbUid).doc(key)}catch(e){console.warn('db path',e);db=null;return}try{data=JSON.parse(JSON.stringify(data))}catch(e){return}chains[key]=(chains[key]||Promise.resolve()).then(()=>ref.set(data)).catch(e=>{console.warn('db',e);if(e&&e.code==='quota_exceeded')toast('クラウド保存の容量が上限です')})}
+function dbDel(key){if(!db||!dbUid)return;let ref;try{ref=db.collection('data/users/'+dbUid).doc(key)}catch(e){db=null;return}chains[key]=(chains[key]||Promise.resolve()).then(()=>ref.delete()).catch(e=>console.warn(e))}
+function saveMain(){saveLocal();if(S.room){dbSet('main',{players:(S.personal||{}).players||[],rules:S.rules});roomSet('players',{players:S.players})}else dbSet('main',{players:S.players,rules:S.rules})}
+function saveCurrent(){saveLocal();clearTimeout(curTimer);curTimer=setTimeout(()=>{dbSet('current',{g:S.current,t:Date.now()});roomLiveSync()},900)}
+function saveGame(rec){saveLocal();if(S.room)roomSet('g_'+rec.id,rec);else dbSet('g_'+rec.id,rec)}
+async function initCloud(){
+ const cl=window.claude;if(!cl||!cl.use){roomUnavailable=true;return}
+ try{
+  const [d,u]=await Promise.all([cl.use('db'),cl.use('user')]);if(!d||!u){roomUnavailable=true;renderMenuIf();return}
+  const id=await u.id();if(!id){roomUnavailable=true;renderMenuIf();return}try{d.collection('data/users/'+id).doc('main')}catch(e){console.warn('db unusable',e);return}db=d;dbUid=id;
+  $('#sync').textContent='同期中…';
+  const t=setTimeout(()=>{$('#sync').textContent='クラウドに接続できません（端末に保存中）'},10000);
+  const snap=await db.collection('data/users/'+id).get();clearTimeout(t);
+  const T=S.room?(S.personal=S.personal||{players:[],games:[]}):S;
+  if(snap.empty){dbSet('main',{players:T.players,rules:S.rules});if(S.current)dbSet('current',{g:S.current,t:Date.now()});T.games.forEach(g=>dbSet('g_'+g.id,g))}
+  else{
+   const ids=new Set();let cur=null;
+   snap.docs.forEach(doc=>{const raw=doc.data();if(!raw)return;const v=JSON.parse(JSON.stringify(raw));
+    if(doc.id==='main'){if(Array.isArray(v.players))T.players=v.players;if(v.rules)S.rules={...DEFAULT_RULES,...v.rules}}
+    else if(doc.id==='current'){cur=v}
+    else if(doc.id.startsWith('g_')){ids.add(v.id);if(!T.games.some(g=>g.id===v.id))T.games.push(v)}});
+   T.games.filter(g=>!ids.has(g.id)).forEach(g=>dbSet('g_'+g.id,g));
+   T.games.sort((a,b)=>a.date-b.date);
+   if(cur&&cur.g&&(!S.current||cur.t>(S.current.t||0)))S.current=cur.g;else if(cur&&!cur.g&&S.current&&(S.current.t||0)<cur.t)S.current=null;
+   saveLocal();
+  }
+  $('#sync').textContent=S.room?'部屋 '+fmtCode(S.room.code):'クラウドに保存';
+  if(S.room)await roomConnect(S.room.code,false);
+  render();
+ }catch(e){console.warn(e);$('#sync').textContent='端末に保存'}
+}
+/* ---------- 部屋（コードを知っている人だけが読める共有データ） ---------- */
+// 部屋のデータは、部屋コードから作った鍵で暗号化（AES-GCM）して保存。保存場所の名前もコードのハッシュなので、コードを知らない人は場所も中身も分からない。
+let roomKey=null,roomRid=null,roomUnsub=null,roomLive=null,roomUnavailable=false,roomStatus='';const roomChains={};
+const te=new TextEncoder(),td=new TextDecoder();
+const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const fmtCode=c=>normCode(c).replace(/(.{4})(?=.)/g,'$1-');
+function newCode(){const a=crypto.getRandomValues(new Uint8Array(10));return Array.from(a,x=>CODE_CH[x%CODE_CH.length]).join('')}
+const hex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function deriveRoom(code){const c=normCode(code);const rid=hex(await crypto.subtle.digest('SHA-256',te.encode('mjscore-room:'+c))).slice(0,32);
+ const base=await crypto.subtle.importKey('raw',te.encode(c),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:te.encode('mjscore-salt:'+rid),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);return {rid,key,code:c}}
+async function enc(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},roomKey,te.encode(JSON.stringify(obj)));return {iv:b64(iv),ct:b64(ct),t:Date.now()}}
+async function dec(d){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(d.iv)},roomKey,unb64(d.ct));return JSON.parse(td.decode(pt))}
+const roomCol=()=>db.collection('rooms/'+roomRid+'/items');
+function roomSet(key,obj){if(!db||!roomKey)return;const k=roomRid,kk=roomKey;roomChains[key]=(roomChains[key]||Promise.resolve()).then(async()=>{if(roomRid!==k)return;const body=await enc(obj);await roomCol().doc(key).set(body)}).catch(e=>{console.warn('room',e);if(e&&(e.code==='invalid_argument'||e.code==='permission-denied'))toast('この部屋に書き込む権限がありません（閲覧のみ）');else if(e&&e.code==='quota_exceeded')toast('保存容量が上限です')})}
+function roomDel(key){if(!db||!roomKey)return;roomChains[key]=(roomChains[key]||Promise.resolve()).then(()=>roomCol().doc(key).delete()).catch(e=>console.warn(e))}
+function roomLiveSync(){if(!S.room||!roomKey)return;const g=S.current;roomSet('live',{g:g?{id:g.id,mode:g.mode,wind:g.wind,dealer:g.dealer,honba:g.honba,kyotaku:g.kyotaku,players:g.players.map(p=>({pid:p.pid,pos:p.pos,score:p.score,chips:p.chips,riichi:p.riichi})),t:Date.now()}:null})}
+function renderMenuIf(){if(view==='menu'&&!M)renderMenu()}
+async function roomConnect(code,isNew,copyPersonal){
+ if(!db){toast('部屋のサーバーに接続できません');return false}
+ roomStatus='接続中…';renderMenuIf();
+ const r=await deriveRoom(code);
+ if(roomUnsub){roomUnsub();roomUnsub=null}
+ roomKey=r.key;roomRid=r.rid;
+ if(!S.room){S.personal={players:S.players,games:S.games};S.players=[];S.games=[]}
+ S.room={code:r.code};dataPlayer=null;pairBase=null;
+ if(copyPersonal&&S.personal){S.players=JSON.parse(JSON.stringify(S.personal.players));S.games=JSON.parse(JSON.stringify(S.personal.games));roomSet('players',{players:S.players});S.games.forEach(g=>roomSet('g_'+g.id,g))}
+ else if(isNew)roomSet('players',{players:[]});
+ saveLocal();$('#sync').textContent='部屋 '+fmtCode(r.code);
+ let first=true;const timer=setTimeout(()=>{roomStatus='部屋のデータに接続できません（電波を確認してください）';renderMenuIf()},10000);
+ roomUnsub=roomCol().onSnapshot(async snap=>{
+  clearTimeout(timer);roomStatus='';
+  const players=[],games=[];let live=null;
+  for(const doc of snap.docs){const d=doc.data();if(!d||!d.ct)continue;let v;try{v=await dec(d)}catch(e){continue}
+   if(doc.id==='players')players.push(...(v.players||[]));else if(doc.id==='live')live=v.g;else if(doc.id.startsWith('g_'))games.push(v)}
+  if(roomRid!==r.rid)return;
+  if(snap.docs.some(x=>x.id==='players'))S.players=players;
+  if(!(first&&copyPersonal))S.games=games.sort((a,b)=>a.date-b.date);
+  first=false;roomLive=live;saveLocal();
+  if(view==='menu'&&!M)renderMenu()},
+  e=>{clearTimeout(timer);roomStatus='部屋のデータを読めませんでした';renderMenuIf()});
+ return true}
+function roomLeave(){if(roomUnsub){roomUnsub();roomUnsub=null}roomKey=null;roomRid=null;roomLive=null;
+ if(S.personal){S.players=S.personal.players||[];S.games=S.personal.games||[]}S.personal=null;S.room=null;dataPlayer=null;pairBase=null;saveLocal();$('#sync').textContent=db?'クラウドに保存':'端末に保存';renderMenu()}
+async function roomTryJoin(code,create){
+ const c=normCode(code);if(c.length<6){toast('部屋コードは6文字以上にしてください');return}
+ if(S.current){toast('対局中は部屋を切り替えられません。先に精算か破棄をしてください');return}
+ if(!db){toast(roomUnavailable?(FIREBASE_CONFIG?'部屋のサーバーに接続できません。電波を確認して開き直してください':'部屋機能はまだ設定されていません（管理者がFirebaseを設定すると使えます）'):'接続を準備中です。少し待ってからお試しください');return}
+ M.busy=true;renderModal();
+ try{const r=await deriveRoom(c);const snap=await db.collection('rooms/'+r.rid+'/items').get();
+  if(snap.empty&&!create){M.busy=false;M.askCreate=c;renderModal();return}
+  const copy=!!(create&&M&&M.copy);closeModal();await roomConnect(c,snap.empty,copy);toast('部屋 '+fmtCode(c)+' に入りました')}
+ catch(e){console.warn(e);if(M){M.busy=false;renderModal()}toast('部屋に接続できませんでした')}}
+
+/* ---------- 点数計算 ---------- */
+const up100=v=>Math.ceil(v/100)*100;
+const LEVEL_BASE={mangan:2000,haneman:3000,baiman:4000,sanbaiman:6000,yakuman:8000,double:16000,triple:24000};
+const LV_ORDER=['mangan','haneman','baiman','sanbaiman','yakuman','double','triple'];
+const LEVEL_J={mangan:'満貫',haneman:'跳満',baiman:'倍満',sanbaiman:'三倍満',yakuman:'役満',double:'2倍役満',triple:'3倍役満'};
+function baseOf(han,fu,kiri){han=+han;fu=+fu;if(han>=13)return 8000;if(han>=11)return 6000;if(han>=8)return 4000;if(han>=6)return 3000;if(han>=5)return 2000;let b=fu*Math.pow(2,han+2);if(b>=2000)return 2000;if(kiri&&b===1920)return 2000;return b}
+const VALID={ron:new Set(),all:new Set(),pair:new Set()};
+(function(){const fus=[20,25,30,40,50,60,70,80,90,100,110];const add=b=>{VALID.ron.add(up100(b*4));VALID.ron.add(up100(b*6));VALID.all.add(up100(b*2));VALID.pair.add(up100(b)+'-'+up100(b*2))};
+ for(let h=1;h<=4;h++)for(const f of fus){if(h===1&&(f===20||f===25))continue;add(baseOf(h,f,false));add(baseOf(h,f,true))}
+ [2000,3000,4000,6000,8000,16000,24000,32000,40000,48000].forEach(add)})();
+const HAN_OPTS=[['','翻'],['1','1翻'],['2','2翻'],['3','3翻'],['4','4翻'],['5','満貫'],['6','跳満'],['8','倍満'],['11','三倍満'],['13','役満']];
+const FU_OPTS=[20,25,30,40,50,60,70,80,90,100,110];
+
+/* ---------- 対局データ ---------- */
+const G=()=>S.current;
+const N=()=>S.current.players.length;
+const startOf=(R,n)=>n===4?R.start4:R.start3;
+const retOf=(R,n)=>n===4?R.return4:R.return3;
+const honbaOf=(R,n)=>n===4?R.honba4:R.honba3;
+const pname=pid=>{const p=S.players.find(x=>x.id===pid);return p?p.name:'(削除済)'};
+const windOf=i=>WINDS[(i-G().dealer+N())%N()];
+const newSt=()=>({hands:0,agari:0,agariPts:0,tsumo:0,houju:0,houjuPts:0,riichi:0,riichiAgari:0,ryu:0,tenpai:0,maxAgari:0});
+function roundLabel(g){const n=g.players.length;return WINDS[g.wind]+(g.dealer+1)+'局'}
+function snapshot(){const g=G();const c=JSON.parse(JSON.stringify(g));delete c.hist;g.hist.push(c);if(g.hist.length>30)g.hist.shift()}
+function logLine(s){const g=G();g.log.push(roundLabel(g)+' '+g.honba+'本場　'+s)}
+function touch(){G().t=Date.now();saveCurrent()}
+
+/* ---------- 画面切り替え ---------- */
+function show(v){view=v;$('#menu').hidden=v!=='menu';$('#setup').hidden=v!=='setup';$('#table').hidden=v!=='table';render();if(v==='table'){layoutTable();keepAwake()}}
+function render(){if(view==='menu')renderMenu();else if(view==='setup')renderSetup();else renderTable()}
+let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+let wake=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+
+/* ---------- メニュー ---------- */
+function renderMenu(){
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+ const el=$('#menuBody');
+ if(tab==='play')el.innerHTML=menuPlay();
+ else if(tab==='data')el.innerHTML=menuData();
+ else if(tab==='rules')el.innerHTML=menuRules();
+ else el.innerHTML=menuPlayers();
+}
+function menuPlay(){
+ let h=roomSection();
+ if(S.current){const g=S.current;h+=`<section class="sec"><h2>対局中</h2><div class="resume"><div style="flex:1"><b>${roundLabel(g)} ${g.honba}本場</b><div style="font-size:13px;color:var(--sub)">${g.players.map(p=>esc(pname(p.pid))+' '+fmt(p.score)).join('　')}</div></div><button class="big-btn" style="width:auto;padding:12px 18px;font-size:16px" data-act="resume">再開</button></div><div style="display:flex;gap:16px;padding-top:10px"><button class="link" data-act="ask-finish">途中終了して精算</button><button class="link danger" data-act="ask-discard">この対局を破棄</button></div></section>`}
+ h+=`<section class="sec"><button class="big-btn${S.current?' ghost':''}" data-act="new-game">新しい対局をはじめる</button>${S.players.length<3?`<p class="note">先に「プレイヤー」タブで3人以上登録してください。</p>`:''}</section>`;
+ const R=S.rules;
+ h+=`<section class="sec"><h2>現在のルール</h2><div class="note" style="margin-top:8px">${R.gameLength==='tonpu'?'東風戦':'半荘戦'}／4人 ${fmt(R.start4)}持ち${fmt(R.return4)}返し ウマ${R.umaSmall}-${R.umaBig}／3人 ${fmt(R.start3)}持ち${fmt(R.return3)}返し ウマ${R.uma3}／チップ1枚=${fmt(R.chipPoints)}点相当${R.kiriage?'／切り上げ満貫':''}${R.yakitori?'／ヤキトリ'+R.yakitoriPt+'pt':''}　<button class="link" data-act="tab" data-tab="rules">変更</button></div></section>`;
+ const rec=S.games.slice(-5).reverse();
+ h+=`<section class="sec"><h2>最近の対局</h2>${rec.length?rec.map(gameRow).join(''):'<div class="empty">まだ対局記録がありません</div>'}</section>`;
+ return h;
+}
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const SERIES=['#2563a8','#c8323a','#d99a2b','#167045'];
+function trackSvg(track,names,startPts){
+ if(!track||track.length<2)return '<div class="empty">局ごとの推移はこの機能の追加後の対局から記録されます</div>';
+ const W=360,H=230,L=46,Rr=10,T=12,B=34;const all=track.flatMap(x=>x.s);const mn=Math.min(...all,startPts),mx=Math.max(...all,startPts);const pad=(mx-mn)*.08||2000;const lo=mn-pad,hi=mx+pad;
+ const x=i=>L+i*(W-L-Rr)/(track.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ const step=[1000,2000,5000,10000,20000].find(st=>(hi-lo)/st<=6)||50000;let grid='';
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)grid+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--sub)">${v>=0?'':'−'}${Math.abs(v/1000)}k</text>`;
+ grid+=`<line x1="${L}" x2="${W-Rr}" y1="${y(startPts)}" y2="${y(startPts)}" stroke="var(--sub)" stroke-width="1" stroke-dasharray="4 3"/>`;
+ if(lo<0&&hi>0)grid+=`<line x1="${L}" x2="${W-Rr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--red)" stroke-width="1"/>`;
+ const every=Math.ceil(track.length/8);let xl='';track.forEach((t,i)=>{if(i%every===0||i===track.length-1)xl+=`<text x="${x(i)}" y="${H-B+16}" text-anchor="middle" font-size="10" fill="var(--sub)">${esc(t.l)}</text>`});
+ let lines='';names.forEach((nm,k)=>{const d=track.map((t,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(t.s[k]).toFixed(1)).join(' ');lines+=`<path d="${d}" fill="none" stroke="${SERIES[k]}" stroke-width="2.4" stroke-linejoin="round"/>`+track.map((t,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(t.s[k]).toFixed(1)}" r="2.6" fill="${SERIES[k]}"><title>${esc(nm)} ${esc(t.l)}：${fmt(t.s[k])}点</title></circle>`).join('')});
+ const leg=names.map((nm,k)=>`<span><i style="background:${SERIES[k]}"></i>${esc(nm)} ${fmt(track[track.length-1].s[k])}</span>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="局ごとの持ち点の推移">${grid}${xl}${lines}</svg><div class="legend" style="flex-wrap:wrap">${leg}</div><p class="note" style="margin-top:4px">点線は配給原点（${fmt(startPts)}点）。点をタップ（長押し）すると点数が出ます。</p>`}
+function resultTable(r){const R=r.rules;const P=r.players.slice().sort((a,b)=>a.rank-b.rank);const rate=S.rules.rate;const hasU=r.ure!==''&&r.ure!=null&&!isNaN(+r.ure);
+ return `<div style="overflow-x:auto"><table class="dt res"><thead><tr><th>順位</th><th>持ち点</th><th>素点pt</th><th>チップ</th>${R.yakitori?'<th>焼鳥</th>':''}${R.tobiPt?'<th>飛賞</th>':''}<th>合計</th>${hasU?'<th>うれしさ</th>':''}${rate?'<th>換算</th>':''}</tr></thead><tbody>${P.map(p=>`<tr><td><b>${p.rank}位</b> ${esc(p.name)}</td><td class="num">${fmt(p.score)}</td><td class="num ${cls(p.pt)}">${sgn(p.pt)}</td><td class="num">${p.chips>0?'+':''}${p.chips}<small style="color:var(--sub)">(${sgn(p.chipPt)})</small></td>${R.yakitori?`<td class="num">${p.yak?sgn(p.yak):''}</td>`:''}${R.tobiPt?`<td class="num">${p.tobi?sgn(p.tobi):''}</td>`:''}<td class="num ${cls(p.total)}" style="font-size:18px">${sgn(p.total)}${hasU?`<small style="display:block;font-size:11px;color:var(--sub)">→ ${rhalf(p.total)}pt</small>`:''}</td>${hasU?`<td class="num ${cls(ureOf(p,r))}">${(v=>(v>0?'+':v<0?'−':'±')+Math.abs(v).toLocaleString('ja-JP'))(ureOf(p,r))}</td>`:''}${rate?`<td class="num">${fmt(p.total*rate)}</td>`:''}</tr>`).join('')}</tbody></table></div>${hasU?`<div class="urelist">${P.map(p=>`<div><b>${esc(p.name)}</b>　${ureTxt(ureOf(p,r))}</div>`).join('')}</div>`:''}`}
+function gameRow(g){const d=new Date(g.date);const mins=g.end?Math.round((g.end-g.date)/60000):null;const hands=(g.log||[]).filter(l=>/ロン|ツモ|流局/.test(l)).length;return `<div class="row" data-act="show-result" data-id="${g.id}" style="cursor:pointer"><div class="lab"><b style="font-size:14px">${d.getMonth()+1}/${d.getDate()} ${hm(g.date)}${g.end?'〜'+hm(g.end):''}</b>　<small style="display:inline">${g.mode}人・${g.rules&&g.rules.gameLength==='tonpu'?'東風':'半荘'}・${esc(g.reason||'')}${mins!=null?'・'+mins+'分':''}・${hands}局${g.ure!==''&&g.ure!=null?'・1pt='+esc(g.ure)+'うれしい':''}</small><small>${g.players.slice().sort((a,b)=>a.rank-b.rank).map(p=>p.rank+'位 '+esc(p.name)+' <span class="'+cls(p.total)+'">'+sgn(p.total)+'</span>').join('　')}</small></div><span style="color:var(--sub)">›</span></div>`}
+
+/* ---------- プレイヤー ---------- */
+function roomSection(){
+ if(S.room){let live='';
+  if(roomLive&&(!S.current||S.current.id!==roomLive.id)){const L=roomLive;const nm=pid=>{const q=S.players.find(x=>x.id===pid);return q?q.name:'?'};
+   live=`<div class="live"><div class="lh"><b>部屋で対局中</b>　${WINDS[L.wind]}${L.dealer+1}局 ${L.honba}本場 供託${L.kyotaku}</div>${L.players.slice().sort((a,b)=>b.score-a.score).map((p,k)=>`<div class="lr"><span>${k+1}位 ${esc(nm(p.pid))}${p.riichi?' <i class="rk">リーチ</i>':''}</span><b class="num">${fmt(p.score)}</b><small>チップ ${p.chips>0?'+':''}${p.chips}</small></div>`).join('')}<small style="color:var(--sub)">${new Date(L.t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})} 時点</small></div>`}
+  return `<section class="sec"><h2>部屋</h2><div class="room"><div style="flex:1"><small>参加中の部屋</small><b class="num code">${fmtCode(S.room.code)}</b>${roomStatus?`<small style="color:var(--red)">${esc(roomStatus)}</small>`:'<small>この部屋の対局・名前・成績は、コードを知っている人のスマホから見られます</small>'}</div><div style="display:flex;flex-direction:column;gap:6px"><button class="link" data-act="room-show">共有方法</button><button class="danger" data-act="room-leave">退出</button></div></div>${live}</section>`}
+ return `<section class="sec"><h2>部屋</h2><div class="room"><div style="flex:1"><small>部屋に入っていません</small><span style="font-size:13px">記録はこの端末とあなたのアカウントにだけ保存されます。部屋を作ると、コードを知っている仲間のスマホからも成績を見られます。</span></div><button class="big-btn" style="width:auto;padding:10px 16px;font-size:15px" data-act="room-open">部屋に入る／作る</button></div></section>`}
+function menuPlayers(){
+ return `<section class="sec"><h2>プレイヤー登録</h2><div class="row" style="border:0"><input class="text" id="newName" placeholder="名前を入力" maxlength="12" autocomplete="off" enterkeyhint="done" data-enter="add-player"><button type="button" class="big-btn" style="width:auto;padding:10px 18px;font-size:16px" data-act="add-player">追加</button></div>
+ ${S.players.length?S.players.map(p=>`<div class="row"><div class="lab"><b>${esc(p.name)}</b><small>${statsFor(p.id,'all').n}戦</small></div><button class="link" data-act="rename" data-id="${p.id}">名前変更</button><button class="danger" data-act="del-player" data-id="${p.id}">削除</button></div>`).join(''):'<div class="empty">まだ登録がありません</div>'}</section>
+ <p class="note">削除しても過去の対局記録の名前は残ります。</p>`;
+}
+
+/* ---------- ルール ---------- */
+const RULE_FIELDS=[
+ {sec:'対局の進行'},
+ {k:'gameLength',l:'対局の長さ',t:'seg',o:[['tonpu','東風'],['hanchan','半荘']]},
+ {k:'westIn',l:'西入（南入）',d:'終了時に誰も返し点に届かなければ延長',t:'bool'},
+ {k:'tobi',l:'飛び終了',d:'0点未満になった時点で終了',t:'bool'},
+ {k:'agariYame',l:'アガリ止め・テンパイ止め',d:'オーラス親がトップなら終了するか確認',t:'bool'},
+ {sec:'4人麻雀'},
+ {k:'start4',l:'配給原点',t:'num',s:1000},
+ {k:'return4',l:'返し点',d:'オカ＝(返し点−原点)×4 をトップが獲得',t:'num',s:1000},
+ {k:'uma4',l:'ウマ',t:'uma4'},
+ {k:'honba4',l:'1本場の点数',d:'合計（ツモは人数で割って支払い）',t:'num',s:100},
+ {k:'noten4',l:'ノーテン罰符',d:'場に出る合計',t:'num',s:1000},
+ {sec:'3人麻雀'},
+ {k:'start3',l:'配給原点',t:'num',s:1000},
+ {k:'return3',l:'返し点',t:'num',s:1000},
+ {k:'uma3',l:'ウマ',d:'1位 +x／2位 0／3位 −x',t:'num',s:5},
+ {k:'honba3',l:'1本場の点数',t:'num',s:100},
+ {k:'noten3',l:'ノーテン罰符',t:'num',s:1000},
+ {k:'tsumoson',l:'ツモ損',d:'オフにすると北家分を2人で折半',t:'bool'},
+ {sec:'点数と精算'},
+ {k:'kiriage',l:'切り上げ満貫',d:'4翻30符・3翻60符を満貫として計算',t:'bool'},
+ {k:'doubleRon',l:'複数人のロン',t:'seg',o:[['multi','ダブロン'],['atama','頭ハネ']]},
+ {k:'kyotakuToTop',l:'終局時の供託はトップへ',t:'bool'},
+ {k:'rounding',l:'端数の処理',t:'seg',o:[['gosha','五捨六入'],['shisha','四捨五入'],['kiri','切捨'],['none','なし']]},
+ {k:'chipPoints',l:'チップ1枚の価値',d:'何点相当か（2000点＝2pt）',t:'num',s:500},
+ {k:'yakitori',l:'ヤキトリ',d:'1度も和了できなかった人が罰を支払う',t:'bool'},
+ {k:'yakitoriPt',l:'ヤキトリ罰（pt）',d:'焼き鳥でない人で均等に分配',t:'num',s:5},
+ {k:'tobiPt',l:'飛び賞（pt）',d:'飛ばした人が受け取る。0でなし',t:'num',s:5},
+ {k:'rate',l:'換算レート（任意）',d:'1ptあたりの換算額。0で表示しない',t:'num',s:10},
+ {sec:'音声認識'},
+ {k:'voiceStrict',l:'誤反応を減らす',d:'短い申告と、ロン・ツモ・点・オール・枚などを含む発声だけを拾う',t:'bool'},
+];
+function menuRules(){
+ const R=S.rules;let h='<p class="note" style="margin-top:14px">変更は次の対局から反映されます（対局中の卓のルールは開始時のまま）。</p>';let open=false;
+ for(const f of RULE_FIELDS){
+  if(f.sec){if(open)h+='</section>';h+=`<section class="sec"><h2>${f.sec}</h2>`;open=true;continue}
+  let ctl='';
+  if(f.t==='bool')ctl=`<button class="sw${R[f.k]?' on':''}" data-act="rule-bool" data-k="${f.k}" aria-label="${f.l}"></button>`;
+  else if(f.t==='seg')ctl=`<div class="seg">${f.o.map(([v,l])=>`<button class="${R[f.k]===v?'on':''}" data-act="rule-seg" data-k="${f.k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  else if(f.t==='num')ctl=`<div class="stepper"><button data-act="rule-step" data-k="${f.k}" data-s="${-f.s}">−</button><input class="num" inputmode="numeric" data-rule="${f.k}" value="${R[f.k]}"><button data-act="rule-step" data-k="${f.k}" data-s="${f.s}">＋</button></div>`;
+  else if(f.t==='uma4'){h+=`<div class="row" style="flex-wrap:wrap"><div class="lab">ウマ<small>1位 +${R.umaBig}／2位 +${R.umaSmall}／3位 −${R.umaSmall}／4位 −${R.umaBig}</small><div class="chipsel">${[[5,10],[10,20],[10,30],[20,30],[0,0]].map(([a,b])=>`<button class="${R.umaSmall===a&&R.umaBig===b?'on':''}" data-act="uma" data-a="${a}" data-b="${b}">${a?a+'-'+b:'なし'}</button>`).join('')}</div></div><div style="display:flex;gap:6px;align-items:center"><input class="ptin" style="width:58px;font-size:17px" data-rule="umaSmall" value="${R.umaSmall}" inputmode="numeric">-<input class="ptin" style="width:58px;font-size:17px" data-rule="umaBig" value="${R.umaBig}" inputmode="numeric"></div></div>`;continue}
+  h+=`<div class="row"><div class="lab">${f.l}${f.d?`<small>${f.d}</small>`:''}</div>${ctl}</div>`;
+ }
+ h+=`</section><section class="sec"><button class="link" data-act="rule-reset">初期値に戻す</button></section>`;
+ return h;
+}
+
+/* ---------- データ集計 ---------- */
+function gamesFor(mode){return S.games.filter(g=>mode==='all'||String(g.mode)===mode)}
+function statsFor(pid,mode){
+ const gs=gamesFor(mode).filter(g=>g.players.some(p=>p.pid===pid));
+ const o={n:gs.length,pt:0,chips:0,chipPt:0,rankSum:0,ranks:[0,0,0,0],last:0,top:0,rentai:0,tobi:0,yaki:0,maxScore:-1e9,hands:0,agari:0,agariPts:0,tsumo:0,houju:0,houjuPts:0,riichi:0,riichiAgari:0,ryu:0,tenpai:0,maxAgari:0,trend:[]};
+ let cum=0;
+ gs.forEach(g=>{const p=g.players.find(x=>x.pid===pid);o.pt+=p.total;o.chips+=p.chips;o.chipPt+=p.chipPt;o.rankSum+=p.rank;o.ranks[p.rank-1]++;
+  if(p.rank===1)o.top++;if(p.rank===g.mode)o.last++;if(p.rank<=2)o.rentai++;if(p.score<0)o.tobi++;if(p.yak<0)o.yaki++;o.maxScore=Math.max(o.maxScore,p.score);
+  const st=p.st||{};['hands','agari','agariPts','tsumo','houju','houjuPts','riichi','riichiAgari','ryu','tenpai','mekuri','mekuriWin','mekuriLose'].forEach(k=>o[k]=(o[k]||0)+(st[k]||0));const u=ureOf(p,g);if(u!==null){o.ure=(o.ure||0)+u;o.ureN=(o.ureN||0)+1}o.maxAgari=Math.max(o.maxAgari,st.maxAgari||0);
+  cum+=p.total;o.trend.push(cum)});
+ return o;
+}
+const rhalf=x=>Math.sign(x)*Math.round(Math.abs(x));
+const ureOf=(p,g)=>(g.ure||g.ure===0)&&g.ure!==''?rhalf(p.total)*(+g.ure):null;
+const ureTxt=(v,suffix=true)=>v===null?'—':`<span class="${cls(v)}">${v>0?'+':v<0?'−':'±'}${(Math.round(Math.abs(v)*10)/10).toLocaleString('ja-JP')}うれしい${suffix?(v>0?'勝ち':v<0?'負け':''):''}</span>`;
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+const avg=(a,b,d=0)=>b?(a/b).toFixed(d):'—';
+function menuData(){
+ const segs=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center"><div class="seg">${[['me','自分'],['solo','個人'],['pair','相性'],['hist','履歴']].map(([v,l])=>`<button class="${dataSub===v?'on':''}" data-act="dsub" data-v="${v}">${l}</button>`).join('')}</div><div class="seg">${[['all','全て'],['4','4人'],['3','3人']].map(([v,l])=>`<button class="${dataMode===v?'on':''}" data-act="dmode" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+ if(!S.games.length)return segs+'<div class="empty" style="margin-top:12px">対局を終えると、ここに収支や成績が貯まっていきます。</div>';
+ if(dataSub==='me')return segs+meView();
+ if(dataSub==='hist'){const gs=gamesFor(dataMode).slice().reverse();return segs+`<section class="sec"><h2>対局履歴（${gs.length}件）</h2>${gs.map(gameRow).join('')||'<div class="empty">該当なし</div>'}</section>`}
+ if(dataSub==='pair')return segs+pairView();
+ if(dataPlayer)return segs+soloDetail(dataPlayer);
+ const ids=[...new Set(gamesFor(dataMode).flatMap(g=>g.players.map(p=>p.pid)))];
+ const rows=ids.map(id=>({id,s:statsFor(id,dataMode),name:nameFromGames(id)})).filter(r=>r.s.n).sort((a,b)=>b.s.pt-a.s.pt);
+ const anyUre=gamesFor(dataMode).some(g=>g.ure!==''&&g.ure!=null);
+ return segs+`<section class="sec"><h2>総合収支ランキング</h2><div style="overflow-x:auto"><table class="dt"><thead><tr><th>名前</th><th>対局</th><th>収支pt</th>${anyUre?'<th>うれしさ</th>':''}<th>平均順位</th><th>めくり勝率</th></tr></thead><tbody>${rows.map(r=>`<tr class="tap" data-act="dplayer" data-id="${r.id}"><td><b>${esc(r.name)}</b></td><td class="num">${r.s.n}</td><td class="num ${cls(r.s.pt)}">${sgn(r.s.pt)}</td>${anyUre?`<td class="num">${r.s.ureN?ureTxt(r.s.ure,false):'—'}</td>`:''}<td class="num">${avg(r.s.rankSum,r.s.n,2)}</td><td class="num">${pct(r.s.mekuriWin||0,r.s.mekuri||0)}</td></tr>`).join('')}</tbody></table></div><p class="note">名前をタップすると詳しい成績を表示します。</p></section>`;
+}
+function nameFromGames(pid){const p=S.players.find(x=>x.id===pid);if(p)return p.name;for(let i=S.games.length-1;i>=0;i--){const q=S.games[i].players.find(x=>x.pid===pid);if(q)return q.name}return '?'}
+function meView(){
+ const ids=[...new Set([...S.players.map(p=>p.id),...S.games.flatMap(g=>g.players.map(p=>p.pid))])];
+ const pick=`<section class="sec"><h2>自分はだれ？（この端末だけの設定）</h2><div class="chipsel" style="margin-top:10px">${ids.map(i=>`<button class="${S.me===i?'on':''}" data-act="me" data-id="${i}">${esc(nameFromGames(i))}</button>`).join('')||'<span class="note">まだプレイヤーがいません</span>'}</div></section>`;
+ if(!S.me||!ids.includes(S.me))return pick+'<p class="note">自分の名前を選ぶと、自分の収支・成績と参加した半荘がここにまとまります。</p>';
+ const gs=gamesFor(dataMode).filter(g=>g.players.some(p=>p.pid===S.me)).slice().reverse();
+ return pick+soloDetail(S.me,true)+`<section class="sec"><h2>参加した半荘（${gs.length}件）</h2>${gs.map(gameRow).join('')||'<div class="empty">まだありません</div>'}</section>`}
+function soloDetail(pid,noBack){
+ const s=statsFor(pid,dataMode);const mx=Math.max(...s.ranks.slice(0,4));
+ const cols=['#167045','#5aa47b','#d99a2b','#c8323a'];
+ const modeN=dataMode==='3'?3:4;const tot=s.ranks.slice(0,modeN).reduce((a,b)=>a+b,0)||1;
+ const M_=[['対局数',s.n],['総合収支',`<span class="${cls(s.pt)}">${sgn(s.pt)}</span>`],['平均順位',avg(s.rankSum,s.n,2)],
+  ['トップ率',pct(s.top,s.n)],['連対率',pct(s.rentai,s.n)],['ラス率',pct(s.last,s.n)],
+  ['和了率',pct(s.agari,s.hands)],['放銃率',pct(s.houju,s.hands)],['リーチ率',pct(s.riichi,s.hands)],
+  ['平均打点',s.agari?fmt(s.agariPts/s.agari):'—'],['平均放銃点',s.houju?fmt(s.houjuPts/s.houju):'—'],['ツモ率',pct(s.tsumo,s.agari)],
+  ['リーチ和了率',pct(s.riichiAgari,s.riichi)],['流局時聴牌率',pct(s.tenpai,s.ryu)],['飛び率',pct(s.tobi,s.n)],
+  ['チップ収支',(s.chips>0?'+':'')+s.chips+'枚'],['最高和了',s.maxAgari?fmt(s.maxAgari):'—'],['最高得点',s.n?fmt(s.maxScore):'—'],
+  ['ヤキトリ率',pct(s.yaki,s.n)],['総局数',s.hands],['うちチップpt',sgn(s.chipPt)],
+  ['めくり合い',(s.mekuri||0)+'回'],['めくり勝率',pct(s.mekuriWin||0,s.mekuri||0)],['めくり放銃率',pct(s.mekuriLose||0,s.mekuri||0)]];
+ if(s.ureN)M_.splice(2,0,['うれしさ収支',ureTxt(s.ure,false)+`<small style="display:block;font-size:11px;color:var(--sub);font-weight:500">${s.ureN}戦分</small>`]);
+ if(S.rules.rate)M_.push(['換算',fmt(s.pt*S.rules.rate)]);
+ return `${noBack?'':'<button class="back" data-act="dplayer" data-id="">‹ 一覧へ</button>'}<h2 style="font-size:24px;font-weight:900;margin-top:${noBack?16:0}px">${esc(nameFromGames(pid))}</h2>
+ <section class="sec"><h2>順位分布</h2><div class="bar">${s.ranks.slice(0,modeN).map((c,i)=>c?`<span style="flex:${c};background:${cols[i===modeN-1?3:i]}">${c}</span>`:'').join('')}</div><div class="legend">${s.ranks.slice(0,modeN).map((c,i)=>`<span><i style="background:${cols[i===modeN-1?3:i]}"></i>${i+1}位 ${(c/tot*100).toFixed(0)}%</span>`).join('')}</div></section>
+ <section class="sec"><h2>収支の推移</h2>${trendSvg(s.trend)}</section>
+ <section class="sec"><h2>成績</h2><div class="metrics">${M_.map(([k,v])=>`<div><small>${k}</small><b class="num">${v}</b></div>`).join('')}</div><p class="note">和了率・放銃率・リーチ率は局数あたり。副露は自動で判定できないため集計していません。</p></section>`;
+}
+function trendSvg(arr){
+ if(arr.length<2)return '<div class="empty">2戦以上で表示します</div>';
+ const W=340,H=150,P=8;const pts=[0,...arr];const mn=Math.min(0,...pts),mx=Math.max(0,...pts);const rg=(mx-mn)||1;
+ const x=i=>P+i*(W-2*P)/(pts.length-1),y=v=>P+(mx-v)*(H-2*P)/rg;
+ const d=pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');const last=pts[pts.length-1];
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:8px" role="img" aria-label="累計収支の推移"><line x1="${P}" x2="${W-P}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="${last>=0?'var(--blue)':'var(--red)'}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(pts.length-1)}" cy="${y(last)}" r="4" fill="${last>=0?'var(--blue)':'var(--red)'}"/><text x="${W-P}" y="${Math.max(14,y(last)-8)}" text-anchor="end" font-size="13" font-weight="700" fill="var(--ink)">${sgn(last)}</text></svg>`;
+}
+function pairView(){
+ const gs=gamesFor(dataMode);const ids=[...new Set(gs.flatMap(g=>g.players.map(p=>p.pid)))];
+ if(!pairBase||!ids.includes(pairBase))pairBase=ids[0];
+ const base=pairBase;
+ const rows=ids.filter(i=>i!==base).map(o=>{let n=0,pt=0,above=0,win=0,winPts=0,lose=0,losePts=0,mk=0,mkW=0,mkL=0,ure=0,ureN=0;
+  gs.forEach(g=>{const a=g.players.find(p=>p.pid===base),b=g.players.find(p=>p.pid===o);if(!a||!b)return;n++;pt+=a.total;if(a.rank<b.rank)above++;
+   (g.rons||[]).forEach(r=>{if(r.w===base&&r.l===o){win++;winPts+=r.pts}if(r.w===o&&r.l===base){lose++;losePts+=r.pts}});
+   (g.mekuri||[]).forEach(x=>{if(x.r.includes(base)&&x.r.includes(o)){mk++;if(x.w.includes(base))mkW++;if(x.w.includes(o))mkL++}});
+   const u=ureOf(a,g);if(u!==null){ure+=u;ureN++}});
+  return {o,n,pt,above,win,winPts,lose,losePts,mk,mkW,mkL,ure,ureN}}).filter(r=>r.n);
+ const mat=ids.map(a=>ids.map(b=>{if(a===b)return null;let n=0,ab=0;gs.forEach(g=>{const x=g.players.find(p=>p.pid===a),y=g.players.find(p=>p.pid===b);if(x&&y){n++;if(x.rank<y.rank)ab++}});return n?ab/n:undefined}));
+ return `<section class="sec"><h2>基準のプレイヤー</h2><div class="chipsel" style="margin-top:10px">${ids.map(i=>`<button class="${i===base?'on':''}" data-act="pbase" data-id="${i}">${esc(nameFromGames(i))}</button>`).join('')}</div></section>
+ <section class="sec"><h2>${esc(nameFromGames(base))} から見た相性</h2><div style="overflow-x:auto"><table class="dt"><thead><tr><th>相手</th><th>同卓</th><th>上位率</th><th>同卓時収支</th><th>うれしさ</th><th>めくり合い</th><th>直撃</th><th>被直撃</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(nameFromGames(r.o))}</b></td><td class="num">${r.n}</td><td class="num">${pct(r.above,r.n)}</td><td class="num ${cls(r.pt)}">${sgn(r.pt)}</td><td class="num">${r.ureN?ureTxt(r.ure,false):'—'}</td><td class="num">${r.mk?`${r.mkW}勝${r.mkL}敗/${r.mk}回 (${pct(r.mkW,r.mk)})`:'—'}</td><td class="num">${r.win}回 ${fmt(r.winPts)}</td><td class="num">${r.lose}回 ${fmt(r.losePts)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">上位率＝同卓した対局で相手より上の順位だった割合。直撃＝相手からロン和了した回数と点数、被直撃＝相手に放銃した回数と点数。めくり合い＝2人ともリーチした局で、どちらが和了したか（勝率＝自分が和了した割合。他家の和了や流局は勝ちにも負けにも数えません）。</p></section>
+ <section class="sec"><h2>上位率マトリクス（行が列より上だった割合）</h2><div style="overflow-x:auto"><table class="dt matrix"><thead><tr><th></th>${ids.map(i=>`<th>${esc(nameFromGames(i)).slice(0,4)}</th>`).join('')}</tr></thead><tbody>${ids.map((a,ai)=>`<tr><th style="text-align:left!important">${esc(nameFromGames(a)).slice(0,4)}</th>${mat[ai].map(v=>v===null?'<td class="self">—</td>':v===undefined?'<td style="color:var(--sub)">·</td>':`<td class="num" style="background:${v>=.5?`rgba(37,99,168,${(v-.5)*1.2})`:`rgba(200,50,58,${(.5-v)*1.2})`}">${Math.round(v*100)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
+
+/* ---------- 席決め ---------- */
+function newSetup(){const last=S.games[S.games.length-1];setup={mode:4,seat:{bottom:'',right:'',top:'',left:''},dealer:'bottom'};
+ if(last){last.players.forEach(p=>{if(p.pos&&S.players.some(x=>x.id===p.pid))setup.seat[p.pos]=p.pid});setup.mode=last.mode;if(last.mode===3){const e=POS.find(p=>!setup.seat[p]);setup.empty=e||'top'}}
+ if(setup.mode===3&&!setup.empty)setup.empty='top';}
+function setupOrder(){const st=setup;const act=POS.filter(p=>!(st.mode===3&&p===st.empty));const di=POS.indexOf(st.dealer);const out=[];for(let k=0;k<4;k++){const p=POS[(di+k)%4];if(act.includes(p))out.push(p)}return out}
+function renderSetup(){
+ const st=setup;if(st.mode===3&&!st.empty)st.empty='top';if(st.mode===3&&st.dealer===st.empty)st.dealer=POS.find(p=>p!==st.empty);
+ const order=setupOrder();
+ const slot=p=>{if(st.mode===3&&p===st.empty)return `<div class="slot s-${p}"><div class="w"><span style="color:var(--sub);font-size:13px">空席</span></div><button class="oya-btn" data-act="su-empty" data-p="${p}" style="opacity:.6">空席</button></div>`;
+  const wi=order.indexOf(p);return `<div class="slot s-${p}"><div class="w"><span class="wind${wi===0?' oya':''}">${WINDS[wi]}</span><button class="oya-btn${wi===0?' on':''}" data-act="su-dealer" data-p="${p}">${wi===0?'東家':'東家にする'}</button></div><select data-seat="${p}"><option value="">選択…</option>${S.players.map(pl=>`<option value="${pl.id}" ${st.seat[p]===pl.id?'selected':''}>${esc(pl.name)}</option>`).join('')}</select>${st.mode===3?`<button class="link" style="font-size:12px;text-align:left" data-act="su-empty" data-p="${p}">ここを空席に</button>`:''}</div>`};
+ $('#setupBody').innerHTML=`<h2 style="font-size:24px;font-weight:900">席決め</h2>
+ <div class="row" style="border:0"><div class="lab">人数</div><div class="seg"><button class="${st.mode===4?'on':''}" data-act="su-mode" data-v="4">4人麻雀</button><button class="${st.mode===3?'on':''}" data-act="su-mode" data-v="3">3人麻雀</button></div></div>
+ <div class="board">${POS.map(slot).join('')}<div class="mid">実際の席の<br>配置どおりに<br>選んでください</div></div>
+ <p class="note">東家を選ぶと、そこから反時計回りに 南・西${st.mode===4?'・北':''} が自動で決まります。スマホは「手前」の人の向きで卓の中央に置きます。</p>
+ <div style="display:flex;gap:10px;margin-top:18px"><button class="big-btn ghost" style="flex:1" data-act="su-random">東家をランダムに</button><button class="big-btn" style="flex:1.4" data-act="su-start">対局開始</button></div>`;
+}
+function startGame(){
+ const st=setup;const order=setupOrder();const ids=order.map(p=>st.seat[p]);
+ if(ids.some(x=>!x))return toast('全員の席を選んでください');
+ if(new Set(ids).size!==ids.length)return toast('同じプレイヤーが重複しています');
+ const R=JSON.parse(JSON.stringify(S.rules));const n=ids.length;
+ S.current={id:uid(),date:Date.now(),t:Date.now(),mode:n,rules:R,wind:0,dealer:0,honba:0,kyotaku:0,
+  players:order.map((p,i)=>({pid:ids[i],pos:p,score:startOf(R,n),chips:0,riichi:false,st:newSt()})),hist:[],log:[],rons:[],tobiBy:null};
+ S.current.track=[{l:'開始',s:S.current.players.map(p=>p.score)}];
+ touch();show('table');
+}
+
+/* ---------- 対局画面 ---------- */
+function layoutTable(){
+ const t=$('#table');if(t.hidden)return;const h=innerHeight,w=innerWidth;
+ t.style.setProperty('--tb',Math.round(Math.min(150,Math.max(110,h*.16)))+'px');
+ t.style.setProperty('--side',Math.round(Math.min(150,Math.max(108,w*.295)))+'px');
+ requestAnimationFrame(()=>{['left','right'].forEach(p=>{const c=document.querySelector('.c-'+p);const r=c.getBoundingClientRect();const pin=c.firstElementChild;pin.style.width=r.height+'px';pin.style.height=r.width+'px'})});
+}
+addEventListener('resize',layoutTable);
+function renderTable(){
+ const g=G();if(!g)return show('menu');const n=N();
+ POS.forEach(pos=>{const pin=document.querySelector('.c-'+pos+' .pin');const i=g.players.findIndex(p=>p.pos===pos);
+  if(i<0){pin.innerHTML='<div class="pl empty">空席</div>';return}
+  const p=g.players[i];const oya=i===g.dealer;let diff='';
+  if(diffBase!==null&&diffBase!==i){const d=p.score-g.players[diffBase].score;diff=`<span class="diff">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span>`}
+  const side=false;pin.innerHTML=`<div class="pl${side?' side':''}${oya?' oya':''}${p.riichi?' reach':''}${diffBase===i?' base':''}"><span class="stick"></span><div class="wd">${windOf(i)}</div><div class="main" data-act="diff" data-i="${i}"><div class="nmrow"><span class="nm">${esc(pname(p.pid))}</span>${diffBase===i?'<span class="diff">点差の基準</span>':diff}</div><div class="sc num">${fmt(p.score)}</div></div><div class="cc" aria-label="チップ枚数"><small>チップ</small><b>${p.chips>0?'+':''}${p.chips}</b></div><button class="rb" data-act="riichi" data-i="${i}">${p.riichi?'リーチ中':'リーチ'}</button><div class="sub">${[-10,-5,-1,1,5,10].map(d=>`<button class="${d<0?'m':'p'}" data-act="chip" data-i="${i}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div></div>`;
+ });
+ const mic=micState();
+ const csum=g.players.reduce((a,p)=>a+p.chips,0);
+ let mid='';
+ if(pending){mid=`<div class="pend"><small>受付中</small><b class="num">${esc(pendLabel(pending.r))}</b><small>チップ枚数を<br>待っています</small><div class="pbtn"><button data-act="pend-now">今すぐ確定</button><button data-act="pend-cancel">取消</button></div></div>`}
+ else mid=`<div class="heard" id="heard">${esc(heardText)}</div>`;
+ let la='';
+ if(lastAgari&&lastAgari.chipsW!=null){const w=lastAgari.chipsW;la=`<div class="lab2"><small>直前の和了のチップ<br>${esc(pname(g.players[w].pid))}${lastAgari.type==='tsumo'?'（オール）':''}</small><div class="lrow"><button data-act="la-chip" data-d="-1">−</button><b class="num">${lastAgari.chips}</b><button data-act="la-chip" data-d="1">＋</button></div><button class="lx" data-act="la-close">閉じる</button></div>`}
+ $('#ctr').innerHTML=`<div class="round"><b>${roundLabel(g)}</b><span><span class="num">${g.honba}</span>本場 供託<span class="num">${g.kyotaku}</span></span></div>
+ <div class="csum ${csum===0?'ok':'ng'}">チップ合計 <b class="num">${csum>0?'+':''}${csum}</b>${csum===0?' ✓':' ずれ'}</div>
+ <div class="mic"><button class="${mic.on?'on':''}" data-act="mic" aria-label="音声認識"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="ml">${mic.label}</div>${mid}</div>
+ ${la}
+ <div class="acts"><button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo">↶取消</button><button class="sm" data-act="open-edit">修正</button><button class="sm wide" data-act="tmenu">終了・他</button></div>`;
+}
+
+/* ---------- 操作：リーチ・和了・流局 ---------- */
+function toggleRiichi(i,fromVoice){
+ const g=G();const p=g.players[i];snapshot();
+ if(p.riichi){p.riichi=false;p.score+=1000;g.kyotaku=Math.max(0,g.kyotaku-1);p.st.riichi=Math.max(0,p.st.riichi-1);toast(pname(p.pid)+' のリーチを取り消しました')}
+ else{if(p.score<1000)toast('持ち点が1000点未満です');p.riichi=true;p.score-=1000;g.kyotaku++;p.st.riichi++;logLine(pname(p.pid)+' リーチ'+(fromVoice?'（音声）':''))}
+ touch();renderTable();if(p.riichi)riichiFx(i);
+}
+function adjLastChips(d){const g=G(),la=lastAgari;if(!la)return;const nv=Math.max(0,la.chips+d);const dl=nv-la.chips;if(!dl)return;const now=Date.now();if(now-chipSnapT>4000)snapshot();chipSnapT=now;const P=g.players,w=la.chipsW;
+ if(la.type==='ron'){P[la.loser].chips-=dl;P[w].chips+=dl}else P.forEach((p,i)=>{if(i!==w){p.chips-=dl;P[w].chips+=dl}});
+ la.chips=nv;touch();renderTable()}
+function recordMekuri(ws,l){const g=G(),P=g.players;const r=P.map((p,i)=>p.riichi?i:-1).filter(i=>i>=0);if(r.length<2)return;
+ (g.mekuri=g.mekuri||[]).push({r:r.map(i=>P[i].pid),w:ws.map(i=>P[i].pid),l:l==null?null:P[l].pid});
+ r.forEach(i=>{const st=P[i].st;st.mekuri=(st.mekuri||0)+1;if(ws.includes(i))st.mekuriWin=(st.mekuriWin||0)+1;if(l===i&&ws.some(w=>P[w].riichi))st.mekuriLose=(st.mekuriLose||0)+1})}
+function riichiFx(i){const g=G();const pos=g.players[i].pos;const pin=document.querySelector('.c-'+pos+' .pin');if(!pin)return;const el=document.createElement('div');el.className='rfx';el.innerHTML='<i></i><b>リーチ</b>';pin.appendChild(el);try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}setTimeout(()=>el.remove(),1350)}
+function applyAgari(m){cancelPending();
+ const g=G(),n=N(),R=g.rules,P=g.players;const H=g.honba*honbaOf(R,n);
+ if(m.type==='ron'){
+  if(!m.winners.length||m.loser===null)return toast('和了者と放銃者を選んでください');
+  let ws=m.winners.slice().sort((a,b)=>((a-m.loser+n)%n)-((b-m.loser+n)%n));if(R.doubleRon==='atama')ws=ws.slice(0,1);
+  if(ws.some(w=>!(+m.pts[w]>0)))return toast('点数を入力してください');
+  snapshot();const L=P[m.loser];
+  ws.forEach((w,k)=>{const pts=+m.pts[w];const pay=pts+(k===0?H:0);L.score-=pay;P[w].score+=pay;if(k===0){P[w].score+=g.kyotaku*1000}
+   const c=+m.chips[w]||0;L.chips-=c;P[w].chips+=c;
+   const st=P[w].st;st.agari++;st.agariPts+=pts;st.maxAgari=Math.max(st.maxAgari,pts);if(P[w].riichi)st.riichiAgari++;
+   L.st.houju++;L.st.houjuPts+=pts;g.rons.push({w:P[w].pid,l:L.pid,pts});
+   logLine(`${pname(P[w].pid)} ロン ${fmt(pts)}${c?' '+c+'枚':''} ← ${pname(L.pid)}`)});
+  g.kyotaku=0;lastAgari={t:Date.now(),type:'ron',winners:ws,loser:m.loser,chipsW:ws[0],chips:+m.chips[ws[0]]||0};
+  if(P.some(p=>p.score<0)&&R.tobi)g.tobiBy={busted:P.filter(p=>p.score<0).map(p=>p.pid),by:[P[ws[0]].pid]};
+  recordMekuri(ws,m.loser);closeModal();afterHand(ws.includes(g.dealer),false);
+ }else{
+  const w=m.winners[0];if(w===undefined)return toast('和了者を選んでください');
+  const oya=w===g.dealer;let ko=+m.ko||0,oyaP=+m.oya||0,all=+m.all||0;
+  if(oya?!(all>0):!(ko>0&&oyaP>0))return toast('点数を入力してください');
+  snapshot();const payers=P.map((_,i)=>i).filter(i=>i!==w);const hEach=Math.round(H/(n-1)/100)*100||0;let total=0;
+  const c=+m.tchips||0;
+  payers.forEach(i=>{let pay=oya?all:(i===g.dealer?oyaP:ko);
+   if(n===3&&!R.tsumoson){pay+=up100((oya?all:ko)/2)}
+   pay+=hEach;P[i].score-=pay;total+=pay;P[i].chips-=c;P[w].chips+=c});
+  P[w].score+=total+g.kyotaku*1000;g.kyotaku=0;
+  const pts=total-hEach*(n-1);const st=P[w].st;st.agari++;st.tsumo++;st.agariPts+=pts;st.maxAgari=Math.max(st.maxAgari,pts);if(P[w].riichi)st.riichiAgari++;
+  logLine(`${pname(P[w].pid)} ツモ ${oya?fmt(all)+'オール':fmt(ko)+'-'+fmt(oyaP)}${c?' '+c+'枚オール':''}`);
+  lastAgari={t:Date.now(),type:'tsumo',winners:[w],chipsW:w,chips:c};
+  if(P.some(p=>p.score<0)&&R.tobi)g.tobiBy={busted:P.filter(p=>p.score<0).map(p=>p.pid),by:[P[w].pid]};
+  recordMekuri([w],null);closeModal();afterHand(oya,false);
+ }
+}
+function applyRyu(m){lastAgari=null;
+ const g=G(),n=N(),R=g.rules,P=g.players;snapshot();
+ if(m.abort){logLine('途中流局');afterHand(true,true,true);closeModal();return}
+ const T=m.tenpai;const pool=n===4?R.noten4:R.noten3;
+ if(T.length>0&&T.length<n){const get=pool/T.length,pay=pool/(n-T.length);P.forEach((p,i)=>{if(T.includes(i))p.score+=get;else p.score-=pay})}
+ P.forEach((p,i)=>{p.st.ryu++;if(T.includes(i))p.st.tenpai++});
+ logLine('流局　聴牌：'+(T.length?T.map(i=>pname(P[i].pid)).join('・'):'なし'));
+ if(P.some(p=>p.score<0)&&R.tobi)g.tobiBy={busted:P.filter(p=>p.score<0).map(p=>p.pid),by:[]};
+ recordMekuri([],null);closeModal();afterHand(T.includes(g.dealer),true);
+}
+function applyMove(m){
+ const g=G(),P=g.players;if(m.from===null||m.to===null||m.from===m.to)return toast('支払う人と受け取る人を選んでください');
+ const pts=+m.pts||0,c=+m.chips||0;if(!pts&&!c)return toast('点数かチップを入力してください');
+ snapshot();P[m.from].score-=pts;P[m.to].score+=pts;P[m.from].chips-=c;P[m.to].chips+=c;
+ logLine(`点数移動 ${pname(P[m.from].pid)} → ${pname(P[m.to].pid)} ${pts?fmt(pts)+'点':''}${c?' '+c+'枚':''}`);
+ closeModal();touch();renderTable();
+}
+function afterHand(dealerKeeps,isRyu,abort){
+ const g=G(),n=N(),R=g.rules,P=g.players;const lastWind=R.gameLength==='tonpu'?0:1;const ret=retOf(R,n);
+ const wasAllLast=g.wind===lastWind&&g.dealer===n-1;
+ (g.track=g.track||[]).push({l:WINDS[g.wind]+(g.dealer+1)+(g.honba?'-'+g.honba:''),s:P.map(p=>p.score)});
+ P.forEach(p=>{p.riichi=false;if(!abort)p.st.hands++});
+ if(dealerKeeps)g.honba++;else{g.honba=isRyu?g.honba+1:0;g.dealer=(g.dealer+1)%n;if(g.dealer===0)g.wind++}
+ touch();
+ if(R.tobi&&P.some(p=>p.score<0))return finishGame('飛び終了');
+ if(wasAllLast&&dealerKeeps&&!abort&&R.agariYame){const order=rankOrder(P);if(order[0]===n-1&&P[n-1].score>=ret){renderTable();openModal('yame',{});return}}
+ if(g.wind>lastWind){const anyRet=P.some(p=>p.score>=ret);if(!R.westIn||anyRet||g.wind>lastWind+1)return finishGame();if(g.dealer===0&&g.honba===0||isRyu)toast(WINDS[g.wind]+'入（返し点に到達者なし）')}
+ renderTable();
+}
+function rankOrder(P){return P.map((p,i)=>i).sort((a,b)=>P[b].score-P[a].score||a-b)}
+
+/* ---------- 精算 ---------- */
+function roundK(score,mode){const r=((score%1000)+1000)%1000,f=score-r;if(mode==='gosha')return (r>=600?f+1000:f);if(mode==='shisha')return (r>=500?f+1000:f);if(mode==='kiri')return f;return score}
+function finishGame(reason){lastAgari=null;cancelPending();
+ const g=G(),n=N(),R=g.rules;const P=g.players.map(p=>({...p}));const ret=retOf(R,n);
+ const order=rankOrder(P);if(R.kyotakuToTop&&g.kyotaku)P[order[0]].score+=g.kyotaku*1000;
+ const uma=n===4?[R.umaBig,R.umaSmall,-R.umaSmall,-R.umaBig]:[R.uma3,0,-R.uma3];
+ const res=P.map(p=>({pid:p.pid,name:pname(p.pid),pos:p.pos,score:p.score,chips:p.chips,st:p.st,rank:0,pt:0,chipPt:0,yak:0,tobi:0,total:0}));
+ let others=0;order.forEach((i,r)=>{res[i].rank=r+1;if(r>0){const v=(roundK(res[i].score,R.rounding)-ret)/1000+uma[r];res[i].pt=Math.round(v*10)/10;others+=res[i].pt}});
+ res[order[0]].pt=Math.round(-others*10)/10;
+ res.forEach(x=>x.chipPt=Math.round(x.chips*R.chipPoints/100)/10);
+ if(R.yakitori){const Y=res.filter(x=>!x.st.agari),NY=res.filter(x=>x.st.agari);if(Y.length&&NY.length){Y.forEach(x=>x.yak-=R.yakitoriPt);NY.forEach(x=>x.yak+=R.yakitoriPt*Y.length/NY.length)}}
+ if(R.tobiPt&&g.tobiBy&&g.tobiBy.by.length){g.tobiBy.busted.forEach(b=>{const x=res.find(r=>r.pid===b);x.tobi-=R.tobiPt;g.tobiBy.by.forEach(w=>{res.find(r=>r.pid===w).tobi+=R.tobiPt/g.tobiBy.by.length})})}
+ res.forEach(x=>x.total=Math.round((x.pt+x.chipPt+x.yak+x.tobi)*10)/10);
+ const rec={id:g.id,date:g.date,end:Date.now(),mode:n,reason:reason||'終局',rules:R,players:res,rons:g.rons,log:g.log,mekuri:g.mekuri||[],track:g.track||[],pids:g.players.map(p=>p.pid),ure:(S.rules.lastUre??'')};
+ S.games.push(rec);S.current=null;saveLocal();saveGame(rec);dbSet('current',{g:null,t:Date.now()});roomLiveSync();
+ diffBase=null;show('menu');openModal('result',{rec});
+}
+
+/* ---------- 音声認識 ---------- */
+let dict=null,SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,recOn=false,dictState='idle',dictReason='',langOK=true,heardText='';
+function micState(){const on=dict?dictState==='listening'||dictState==='starting':recOn;
+ let label=on?(dictState==='starting'?'準備中…':'聞き取り中'):'音声認識 オフ';if(!on&&dictReason==='hidden')label='タップで再開';if(!dict&&!SR)label='音声認識 非対応';return {on,label}}
+function micToggle(){
+ if(dict){if(dict.active()){dict.stop();return}
+  dict.start(langOK?{language:'ja'}:undefined).catch(e=>{const c=e&&e.code;if(c==='unavailable'&&langOK){langOK=false;toast('もう一度マイクを押してください')}else if(c==='not_granted')toast('マイクの使用が許可されていません');else if(c==='rate_limited')toast('少し待ってからもう一度押してください');else if(c!=='stopped'&&c!=='dismissed')toast('音声認識を開始できませんでした')});return}
+ if(SR){if(recOn){recOn=false;try{rec.stop()}catch(e){}renderTable();return}
+  try{rec=new SR();rec.lang='ja-JP';rec.continuous=true;rec.interimResults=true;
+   rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)onHeard(r[0].transcript);else setHeard(r[0].transcript)}};
+   rec.onend=()=>{if(recOn){try{rec.start()}catch(e){}}};
+   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recOn=false;toast('この画面ではマイクが使えません');renderTable()}};
+   rec.start();recOn=true;renderTable()}catch(e){toast('音声認識を開始できませんでした')}return}
+ toast('このブラウザでは音声認識を使えません（Chromeでお試しください）');
+}
+function setHeard(t){heardText=t;const el=$('#heard');if(el)el.textContent=t}
+let lastSig='',lastSigT=0,pending=null,preChips=null;
+const PEND_MS=10000;
+function onHeard(t){t=(t||'').trim();if(!t)return;setHeard('「'+t+'」');if(view!=='table'||!G())return;
+ const r=parseUtter(t,S.rules.voiceStrict);if(!r)return;
+ // 確認画面が開いている間にチップ枚数が聞こえたら、その画面に反映
+ if(M&&M.kind==='agari'){if(r.kind==='chips'||(r.kind==='agari'&&r.chipsKnown&&!r.hasPts)){setAgariChips(M,r.chips);M.heard=(M.heard||'')+' / '+t;renderModal()}return}
+ if(M)return;
+ const sig=JSON.stringify(r);if(sig===lastSig&&Date.now()-lastSigT<4000)return;lastSig=sig;lastSigT=Date.now();
+ if(r.kind==='riichi'){const g=G();if(!g.players.some(p=>!p.riichi))return;openModal('vriichi',{sel:null,heard:t});return}
+ if(r.kind==='chips'){
+  if(pending){pending.r.chips=r.chips;pending.r.chipsKnown=true;pending.heard+=' / '+t;flushPending();return}
+  if(lastAgari&&Date.now()-lastAgari.t<25000){openModal('chipadd',{chips:r.chips,heard:t});return}
+  preChips={chips:r.chips,t:Date.now(),heard:t};setHeard('「'+t+'」 → 点数の申告を待っています');return}
+ if(!r.chipsKnown&&preChips&&Date.now()-preChips.t<8000){r.chips=preChips.chips;r.chipsKnown=true;t=preChips.heard+' / '+t;preChips=null}
+ if(r.chipsKnown){cancelPending();openAgari(r,t);return}
+ startPending(r,t);
+}
+function startPending(r,t){cancelPending();pending={r,heard:t,t:Date.now(),timer:setTimeout(()=>{if(pending){pending.timeout=true;flushPending()}},PEND_MS)};renderTable()}
+function cancelPending(){if(pending){clearTimeout(pending.timer);pending=null}}
+function flushPending(){if(!pending)return;const p=pending;clearTimeout(p.timer);pending=null;renderTable();if(M)return;openAgari(p.r,p.heard+(p.timeout&&!p.r.chipsKnown?'（チップ枚数は聞き取れませんでした）':''))}
+function pendLabel(r){if(r.level)return LEVEL_J[r.level];if(r.all)return fmt(r.all)+'オール';if(r.ko)return fmt(r.ko)+'-'+fmt(r.oya);return r.pts?fmt(r.pts):''}
+function setAgariChips(m,c){if(m.type==='tsumo')m.tchips=c;else{m.vchips=c;const w=m.active!=null?m.active:m.winners[0];if(w!=null)m.chips[w]=c}}
+// 打点の言い方（後に言った方・高い方を採用＝「満貫は跳満」「まんはね」「ばいとり」「トリプルは数え」）
+const LV_RANK={mangan:1,haneman:2,baiman:3,sanbaiman:4,yakuman:5,double:6,triple:7};
+const LV_TOKENS=[
+ [/^(?:トリプル|とりぷる|3倍)\s*(?:役満|ヤクマン|やくまん)/,'triple'],[/^(?:ダブル|だぶる|2倍)\s*(?:役満|ヤクマン|やくまん)/,'double'],
+ [/^(?:数え役満|かぞえ役満|数え|かぞえ|カゾエ|役満|ヤクマン|やくまん)/,'yakuman'],
+ [/^(?:3倍満|三倍満|サンバイマン|さんばいまん|サンバイ|さんばい|トリプル|とりぷる|トリ(?!ア)|とり(?!あえ|あ))/,'sanbaiman'],
+ [/^(?:倍満|バイマン|ばいまん|トッパン|とっぱん|バイ(?!ト|バイ)|ばい(?!と|ばい))/,'baiman'],
+ [/^(?:跳満|跳ね満|ハネマン|はねまん|跳ね|ハネ|はね|パネ|ぱね)/,'haneman'],
+ [/^(?:満貫|マンガン|まんがん|親満|オヤマン|おやまん|マン|まん(?!ま|なか|じゅう|ぞく))/,'mangan']];
+function findLevel(t){let best=null,last=null;for(let i=0;i<t.length;){let hit=null;for(const [re,lv] of LV_TOKENS){const m=t.slice(i).match(re);if(m){hit=[lv,m[0].length];break}}
+  if(hit){last=hit[0];if(!best||LV_RANK[hit[0]]>LV_RANK[best])best=hit[0];i+=hit[1]}else i++}
+ return best}
+const SLANG=[[/ザンク|ざんく/g,3900],[/ゴンニー?|ごんにー?/g,5200],[/ゴッパー?|ごっぱー?/g,5800],[/チッチー?|ちっちー?/g,7700],[/クンロク|くんろく/g,9600]];
+function kanNum(m){const D={'〇':0,'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9},U={'十':10,'百':100,'千':1000};let total=0,sec=0,num=0,has=false;
+ for(const tk of m.match(/\d+|./g)){if(/^\d+$/.test(tk)){num=+tk;has=true}else if(tk in D){num=num*10+D[tk];has=true}else if(tk in U){sec+=(has?num:1)*U[tk];num=0;has=false}else if(tk==='万'){total+=((sec+num)||1)*10000;sec=0;num=0;has=false}}return total+sec+num}
+// ひらがなの数（にせん・はっせん・さんびゃく…）を漢数字に
+const KD={'いち':'一','いっ':'一','に':'二','にい':'二','さん':'三','よん':'四','ご':'五','ろく':'六','ろっ':'六','なな':'七','はち':'八','はっ':'八','きゅう':'九'};
+const KU={'せん':'千','ぜん':'千','ひゃく':'百','びゃく':'百','ぴゃく':'百'};
+const KANA_NUM=/(?:(?:きゅう|いち|いっ|にい|に|さん|よん|ご|ろく|ろっ|なな|はち|はっ)(?:せん|ぜん|ひゃく|びゃく|ぴゃく))+|(?<=^|\s)(?:せん|ひゃく)(?:(?:きゅう|いち|に|さん|よん|ご|ろく|ろっ|なな|はち|はっ)(?:ひゃく|びゃく|ぴゃく))?/g;
+function kanaNum(s){return s.replace(KANA_NUM,m=>{let out='';const re=/(きゅう|いち|いっ|にい|に|さん|よん|ご|ろく|ろっ|なな|はち|はっ)?(せん|ぜん|ひゃく|びゃく|ぴゃく)/g;let x;while((x=re.exec(m)))out+=(x[1]?KD[x[1]]:'')+KU[x[2]];return out})}
+function normText(s){s=s.normalize('NFKC').replace(/(\d),(?=\d{3})/g,'$1').replace(/[、。,.!?「」・]/g,' ');
+ s=kanaNum(s).replace(/([千百])(?=[一二三四五六七八九]?千)/g,'$1 ');
+ s=s.replace(/[\d〇零一二三四五六七八九十百千万]+/g,m=>/^\d+$/.test(m)?m:/[〇零一二三四五六七八九十百千]/.test(m)||/\d万/.test(m)?String(kanNum(m)):m);
+ s=s.replace(/(\d|枚)\s*(?:オール|おーる|おうる|オウル|おーる|おる|オル|をる|ほーる|ホール|all|ALL|All)/g,'$1オール');
+ s=s.replace(/(\d+)\s*(?:まい|マイ|毎|米|昧)/g,'$1枚');
+ return s.replace(/(\d)\s*(?:-|ー|〜|~|と|の|から|に)\s*(?=\d)/g,'$1 ')}
+// 「24歳」「2040」「20004000」のような崩れた数字から、ツモの子-親の組み合わせを推測
+function decodePair(str){const n=+str;if(VALID.ron.has(n)||VALID.all.has(n))return null;const tries=[];
+ if(str.length===2)tries.push([+str[0]*1000,+str[1]*1000]);
+ if(str.length===4)tries.push([+str.slice(0,2)*100,+str.slice(2)*100]);
+ for(let k=3;k<=str.length-3;k++)tries.push([+str.slice(0,k),+str.slice(k)]);
+ for(const [a,b] of tries)if(VALID.pair.has(a+'-'+b))return {ko:a,oya:b};return null}
+function parseUtter(raw,strict){
+ let t=normText(raw);const len=t.replace(/\s/g,'').length;
+ if(/リーチ|りーち|リイチ|りいち|立直|リーチー/.test(t)&&!/\d/.test(t)){if(!strict||len<=10)return {kind:'riichi'};return null}
+ if(strict&&len>36)return null;
+ const level=findLevel(t);
+ let slang=false;for(const [re,v] of SLANG)if(re.test(t)){slang=true;t=t.replace(re,' '+v+' ')}
+ const onlyNum=/^[\d\s]+$/.test(t.trim());let chips=null,chipsAll=false;const cm=t.match(/(\d+)\s*枚\s*(オール|おーる)?/);if(cm){chips=+cm[1];chipsAll=!!cm[2];t=t.replace(cm[0],' ')}
+ const noChip=/チップ\s*(?:なし|無し|ゼロ|0)|ノーチップ|チップ無|なしなし|(?:^|\s)なし(?:\s|$)|ゼロ枚|0枚/.test(t);if(noChip&&chips===null)chips=0;
+ const hasRon=/ロン|ろん|論/.test(t),hasTsumo=/ツモ|つも|自摸|積も/.test(t),hasAll=/オール|おーる/.test(t),hasTen=/点/.test(t),hasChipWord=/チップ|ちっぷ/.test(t);
+ // 「千」が「歳」になる誤認識：「2004歳」→2000-4000、「3006歳」→3000-6000、「2000 4歳」→2000 4000
+ let pair=null;
+ for(const m of t.matchAll(/(\d{2,})\s*(?:歳|才|際|さい|サイ)/g)){const str=m[1],d=+str.slice(-1),p0=str.slice(0,-1);if(!d)continue;for(const ko of [+p0,+p0*10,+p0*100]){if(VALID.pair.has(ko+'-'+d*1000)){pair={ko,oya:d*1000};break}}if(pair)break}
+ t=t.replace(/(^|\s)(\d)\s*(?:歳|才|際|さい|サイ)/g,(m,a,d)=>a+(+d*1000));
+ // 崩れた数字（24歳など）の救済
+ if(!pair){for(const m of t.matchAll(/\d+/g)){pair=decodePair(m[0]);if(pair)break}}
+ t=t.replace(/(\d+)\s*(円|時|分|秒|歳|才|人|回|日|%|年|位|局|本|万円|千円)/g,' ');
+ const nums=(t.match(/\d+/g)||[]).map(Number).filter(v=>v>=300&&v%100===0&&v<=192000);
+ let res=null;
+ if(level)res={type:hasTsumo||hasAll?'tsumo':hasRon?'ron':null,level};
+ else if(nums.length>=2&&VALID.pair.has(Math.min(nums[0],nums[1])+'-'+Math.max(nums[0],nums[1])))res={type:'tsumo',ko:Math.min(nums[0],nums[1]),oya:Math.max(nums[0],nums[1])};
+ else if(nums.length>=1&&((hasAll||hasTsumo)&&VALID.all.has(nums[0])))res={type:'tsumo',all:nums[0]};
+ else if(nums.length>=1&&VALID.ron.has(nums[0]))res={type:hasRon?'ron':hasTsumo?null:'ron',pts:nums[0]};
+ else if(pair)res={type:'tsumo',...pair};
+ if(!res){if(chips!==null&&chips>=0&&chips<=60&&(!strict||hasChipWord||chipsAll||noChip||len<=5))return {kind:'chips',chips};return null}
+ if(strict&&!(onlyNum||hasRon||hasTsumo||hasAll||hasTen||level||slang||chips!==null||res.ko))return null;
+ return {kind:'agari',...res,chips:chips||0,chipsKnown:chips!==null,hasPts:true};
+}
+async function initDictation(){const cl=window.claude;if(!cl||!cl.use)return;try{const d=await cl.use('dictation');if(!d)return;dict=d;
+ d.onFinal(e=>onHeard(e.text));d.onPartial(e=>{if(e.text)setHeard(e.text)});
+ d.onState(e=>{dictState=e.state;if(e.state==='idle'){dictReason=e.reason||'';if(e.reason==='not_granted')toast('マイクの使用が許可されていません');if(e.reason==='unavailable')toast('この環境では音声認識が使えません')}else dictReason='';if(view==='table')renderTable()});
+ if(view==='table')renderTable()}catch(e){}}
+
+/* ---------- ダイアログ ---------- */
+function openModal(kind,st){M={kind,...st};renderModal()}
+function closeModal(){M=null;const el=$('#modal');el.hidden=true;el.innerHTML=''}
+function renderModal(){const el=$('#modal');el.hidden=false;el.innerHTML='<div class="sheet">'+MODALS[M.kind]()+'</div>'}
+function picker(name,sel,opt={}){const g=G();const cell=pos=>{const i=g.players.findIndex(p=>p.pos===pos);if(i<0)return `<div class="p-${pos}"></div>`;
+  const dis=(opt.disabled||[]).includes(i);return `<button class="p-${pos}${sel.includes(i)?' on':''}" data-act="pick" data-name="${name}" data-i="${i}" ${dis?'disabled':''}><small>${windOf(i)}${i===g.dealer?'（親）':''}</small>${esc(pname(g.players[i].pid))}</button>`};
+ return `<div class="pick">${POS.map(cell).join('')}<div class="pc">${opt.label||''}</div></div>`}
+function calcSel(key){return `<select data-calc="${key}" data-part="han">${HAN_OPTS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><select data-calc="${key}" data-part="fu">${FU_OPTS.map(f=>`<option value="${f}" ${f===30?'selected':''}>${f}符</option>`).join('')}</select>`}
+function stepper5(key,val){return `<div class="stepper"><button data-act="mstep" data-k="${key}" data-s="-5" style="width:40px;font-size:14px">−5</button><button data-act="mstep" data-k="${key}" data-s="-1">−</button><input class="num" style="width:48px;text-align:center" inputmode="numeric" data-m="${key}" value="${val}"><button data-act="mstep" data-k="${key}" data-s="1">＋</button><button data-act="mstep" data-k="${key}" data-s="5" style="width:40px;font-size:14px">+5</button></div>`}
+function stepper(key,val){return `<div class="stepper"><button data-act="mstep" data-k="${key}" data-s="-1">−</button><input class="num" style="width:54px;text-align:center" inputmode="numeric" data-m="${key}" value="${val}"><button data-act="mstep" data-k="${key}" data-s="1">＋</button></div>`}
+function openAgari(r,heard){
+ const m={type:r.type||'ron',winners:[],loser:null,pts:{},chips:{},sel:{},active:null,tsel:null,vko:r.ko||0,voya:r.oya||0,vall:r.all||0,ko:'',oya:'',all:'',tchips:r.chips||0,level:r.level||null,vpts:r.pts||null,vchips:r.chips||0,heard:heard||null,typeUnknown:!r.type&&!!heard};
+ openModal('agari',m);
+}
+function headline(m){const c=m.type==='tsumo'?m.tchips:m.vchips;let p='';
+ if(m.level)p=LEVEL_J[m.level];else if(m.vall)p=fmt(m.vall)+'オール';else if(m.vko)p=fmt(m.vko)+'-'+fmt(m.voya);else if(m.type==='tsumo'){p=''}else p=m.vpts?fmt(m.vpts)+'点':'';
+ return `<div class="q"><span class="num">${p}</span>${c?`・<span class="num">${c}</span>枚`:''}<br><span style="font-size:17px">でよろしいですか？</span></div>${m.heard?`<div class="heardline">聞き取り：「${esc(m.heard)}」</div>`:''}`}
+function okHF(type,h,f){if(type==='ron'){if(f===20)return false;if(h===1&&f===25)return false}else{if(h===1&&(f===20||f===25))return false;if(h===2&&f===25)return false}return true}
+function selVal(type,isOya,sel,kiri){const b=sel.lv?LEVEL_BASE[sel.lv]:baseOf(sel.h,sel.f,kiri);if(type==='ron')return {pts:up100(b*(isOya?6:4))};return isOya?{all:up100(b*2)}:{ko:up100(b),oya:up100(b*2)}}
+function findSel(type,isOya,v,kiri){const eq=o=>type==='ron'?o.pts===v.pts:isOya?o.all===v.all:(o.ko===v.ko&&o.oya===v.oya);
+ for(const lv of LV_ORDER)if(eq(selVal(type,isOya,{lv},kiri)))return {lv};
+ for(let h=1;h<=4;h++)for(const f of FU_OPTS){if(!okHF(type,h,f)||baseOf(h,f,kiri)>=2000)continue;if(eq(selVal(type,isOya,{h,f},kiri)))return {h,f}}return null}
+const selEq=(a,b)=>!!(a&&b)&&(a.lv?a.lv===b.lv:(!b.lv&&a.h===b.h&&a.f===b.f));
+const selName=s=>!s?'':s.lv?LEVEL_J[s.lv]:s.h+'翻'+s.f+'符';
+function scoreTable(type,isOya,sel,kiri,lvFirst){const tc=type==='tsumo'&&!isOya;
+ let h=`<div class="stbl${tc?' tc':''}"><table><thead><tr><th></th>${[1,2,3,4].map(x=>`<th>${x}翻</th>`).join('')}</tr></thead><tbody>`;
+ for(const f of FU_OPTS){let row=`<tr><th>${f}符</th>`,any=false;
+  for(let hn=1;hn<=4;hn++){if(!okHF(type,hn,f)||baseOf(hn,f,kiri)>=2000){row+='<td></td>';continue}
+   const v=selVal(type,isOya,{h:hn,f},kiri);const txt=type==='ron'?fmt(v.pts):isOya?fmt(v.all):`${v.ko}-${v.oya}`;
+   row+=`<td><button class="${selEq(sel,{h:hn,f})?'on':''}" data-act="sel" data-h="${hn}" data-f="${f}">${txt}</button></td>`;any=true}
+  if(any)h+=row+'</tr>'}
+ h+=`</tbody></table></div>`;let lv=`<div class="lvlabel">4翻以上${kiri?'（切り上げ満貫あり）':''}</div><div class="lvs">`+LV_ORDER.map(lv=>{const v=selVal(type,isOya,{lv},kiri);const txt=type==='ron'?fmt(v.pts):isOya?fmt(v.all)+'オール':fmt(v.ko)+'-'+fmt(v.oya);return `<button class="${selEq(sel,{lv})?'on':''}" data-act="sel" data-lv="${lv}"><b>${LEVEL_J[lv]}</b><small>${txt}</small></button>`}).join('')+'</div>';
+ return lvFirst?lv.replace('class="lvlabel"','class="lvlabel" style="margin-top:4px"')+'<div class="lvlabel">点数表（4翻以下）</div>'+h:h+lv}
+function prepAgari(m){const g=G(),kiri=g.rules.kiriage;
+ if(m.type==='ron'){m.winners.forEach(w=>{const isO=w===g.dealer;
+   if(!(w in m.sel)){let s=null;if(m.level)s={lv:m.level};else if(m.vpts)s=findSel('ron',isO,{pts:m.vpts},kiri);m.sel[w]=s;if(!s&&m.vpts)m.pts[w]=m.vpts}
+   if(m.sel[w])m.pts[w]=selVal('ron',isO,m.sel[w],kiri).pts;if(m.chips[w]===undefined)m.chips[w]=m.vchips||0});
+  if(!m.winners.includes(m.active))m.active=m.winners.length?m.winners[m.winners.length-1]:null}
+ else{const w=m.winners[0];if(w===undefined)return;const isO=w===g.dealer;
+  if(!m.tsel){if(m.level)m.tsel={lv:m.level};else if(isO&&m.vall)m.tsel=findSel('tsumo',true,{all:m.vall},kiri);else if(!isO&&m.vko)m.tsel=findSel('tsumo',false,{ko:m.vko,oya:m.voya},kiri)}
+  if(m.tsel){const v=selVal('tsumo',isO,m.tsel,kiri);m.all=v.all||'';m.ko=v.ko||'';m.oya=v.oya||''}
+  else{m.all=isO?(m.vall||''):'';m.ko=isO?'':(m.vko||'');m.oya=isO?'':(m.voya||'')}}}
+const MODALS={
+ agari(){const m=M,g=G();prepAgari(m);const isR=m.type==='ron';
+  const three=N()===3;const BTN=`<div class="btns"${three?' style="margin-top:10px"':''}><button data-act="close">キャンセル</button><button class="ok" data-act="agari-ok">${m.heard?'はい、登録':'登録'}</button></div>`;
+  let h=m.heard?headline(m):`<h3>${isR?'ロン':'ツモ'}</h3>`;
+  if(three)h+=BTN;
+  h+=`<div style="display:flex;justify-content:center;margin-top:10px"><div class="seg"><button class="${isR?'on':''}" data-act="atype" data-v="ron">ロン</button><button class="${!isR?'on':''}" data-act="atype" data-v="tsumo">ツモ</button></div></div>`;
+  h+=`<div class="lbl">和了した人${isR&&g.rules.doubleRon==='multi'?'<span>複数選ぶとダブロン</span>':''}</div>`+picker('winner',m.winners,{label:'和了',disabled:isR&&m.loser!==null?[m.loser]:[]});
+  if(isR)h+=`<div class="lbl">放銃した人</div>`+picker('loser',m.loser===null?[]:[m.loser],{label:'放銃',disabled:m.winners});
+  h+=`<div class="lbl">点数（点数表から選択）${g.honba?`<span>本場 ${g.honba}（+${fmt(g.honba*honbaOf(g.rules,N()))}点）は自動加算</span>`:''}</div>`;
+  const kiri=g.rules.kiriage;const nmOf=w=>esc(pname(g.players[w].pid))+(w===g.dealer?'<small style="color:var(--red)">（親）</small>':'');
+  if(isR){if(!m.winners.length)h+='<div class="note">和了した人を選ぶと点数表が出ます。</div>';
+   else{m.winners.forEach(w=>{const v=m.pts[w];const sl=m.sel[w];
+     h+=`<div class="wrow arow${w===m.active&&m.winners.length>1?' act':''}" data-act="active" data-i="${w}"><span class="who">${nmOf(w)}</span><b class="num pv">${v?fmt(v):'未選択'}</b><small class="sn">${selName(sl)}</small><span style="margin-left:auto;font-size:13px;color:var(--sub);font-weight:700">チップ</span>${stepper5('c'+w,m.chips[w])}${v&&!sl?'<span class="warn">聞き取った点数が点数表にありません。下の表から選び直してください</span>':''}</div>`});
+    if(m.winners.length>1)h+=`<p class="note">今は <b>${esc(pname(g.players[m.active].pid))}</b> の点数を選択中。名前の行をタップで切り替え。</p>`;
+    h+=scoreTable('ron',m.active===g.dealer,m.sel[m.active],kiri,three)}}
+  else{const w=m.winners[0];if(w===undefined)h+='<div class="note">和了した人を選ぶと点数表が出ます。</div>';
+   else{const isO=w===g.dealer;const txt=isO?(m.all?fmt(m.all)+'オール':'未選択'):(m.ko?fmt(m.ko)+'-'+fmt(m.oya):'未選択');
+    h+=`<div class="wrow"><span class="who">${nmOf(w)}</span><b class="num pv">${txt}</b><small class="sn">${selName(m.tsel)}</small>${(m.ko||m.all)&&!m.tsel?'<span class="warn">聞き取った点数が点数表にありません。下の表から選び直してください</span>':''}</div>`;const CH=`<div class="wrow"><span class="who">チップ<small style="display:block;font-size:11px;color:var(--sub)">枚オール</small></span>${stepper5('tc',m.tchips)}</div>`;h+=three?CH+scoreTable('tsumo',isO,m.tsel,kiri,true):scoreTable('tsumo',isO,m.tsel,kiri)+CH;
+    if(N()===3)h+=`<p class="note">${g.rules.tsumoson?'ツモ損あり：北家分はもらえません。':'ツモ損なし：北家分を2人で折半して自動加算します。'}</p>`}}
+  if(!three)h+=BTN;return h},
+ ryu(){const m=M;return `<h3>流局</h3><div class="lbl">聴牌した人（リーチ者は選択済み）</div>${picker('tenpai',m.tenpai,{label:'聴牌'})}<label class="chk"><input type="checkbox" data-mchk="abort" ${m.abort?'checked':''}>途中流局（九種九牌・四風連打など／支払いなし）</label><div class="btns"><button data-act="close">キャンセル</button><button class="ok" data-act="ryu-ok">確定</button></div>`},
+ move(){const m=M;return `${m.heard?`<div class="q"><span class="num">${m.chips}</span>枚<br><span style="font-size:17px">を誰から誰へ？</span></div><div class="heardline">聞き取り：「${esc(m.heard)}」</div>`:'<h3>点数・チップの移動</h3>'}<div class="lbl">支払う人</div>${picker('from',m.from===null?[]:[m.from],{label:'支払い',disabled:m.to===null?[]:[m.to]})}<div class="lbl">受け取る人</div>${picker('to',m.to===null?[]:[m.to],{label:'受け取り',disabled:m.from===null?[]:[m.from]})}<div class="wrow"><span class="who">点数</span><input class="ptin" inputmode="numeric" data-mv="pts" value="${m.pts||''}" placeholder="0"><span class="who" style="min-width:auto">チップ</span>${stepper('mc',m.chips||0)}</div><p class="note">チョンボ・祝儀の後払い・手動での点数授受に使えます。</p><div class="btns"><button data-act="close">キャンセル</button><button class="ok" data-act="move-ok">確定</button></div>`},
+ vriichi(){const g=G();return `<div class="q">リーチ<br><span style="font-size:17px">誰の宣言ですか？</span></div><div class="heardline">聞き取り：「${esc(M.heard)}」</div><div style="margin-top:12px">${picker('vr',[],{label:'リーチ',disabled:g.players.map((p,i)=>p.riichi?i:-1).filter(i=>i>=0)})}</div><div class="btns"><button data-act="close">違う（閉じる）</button></div>`},
+ chipadd(){const g=G(),la=lastAgari;const who=la.winners.map(w=>pname(g.players[w].pid)).join('・');return `<div class="q"><span class="num">${M.chips}</span>枚${la.type==='tsumo'?'オール':''}<br><span style="font-size:17px">直前の和了（${esc(who)}）に追加しますか？</span></div><div class="heardline">聞き取り：「${esc(M.heard)}」</div><div class="btns"><button data-act="close">いいえ</button><button class="ok" data-act="chipadd-ok">追加する</button></div>`},
+ yame(){const g=G();return `<h3>アガリ止めしますか？</h3><p class="note">オーラスの親（${esc(pname(g.players[g.dealer].pid))}）がトップです。ここで終了するか、続行するかを選んでください。</p><div class="btns"><button data-act="yame-no">続行</button><button class="ok" data-act="yame-ok">終了して精算</button></div>`},
+ edit(){const g=G(),m=M,n=N();const R_=g.rules;const sum=m.scores.reduce((a,b)=>a+(+b||0),0)+m.kyotaku*1000;const exp=startOf(R_,n)*n;
+  let h=`<h3>状況の修正</h3><p class="note" style="margin-top:0">数字を直して「保存」を押すと反映されます（取消で元に戻せます）。</p>`;
+  h+=`<div class="lbl">局</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="seg">${WINDS.map((w,i)=>`<button class="${m.wind===i?'on':''}" data-act="ed-wind" data-v="${i}">${w}</button>`).join('')}</div><div class="seg">${g.players.map((_,i)=>`<button class="${m.dealer===i?'on':''}" data-act="ed-dealer" data-v="${i}">${i+1}局</button>`).join('')}</div></div>
+  <p class="note" style="margin-top:6px">親：${esc(pname(g.players[m.dealer].pid))}</p>`;
+  h+=`<div class="wrow"><span class="who">本場</span>${edStep('honba',m.honba,1)}<span class="who" style="min-width:auto;margin-left:8px">供託</span>${edStep('kyotaku',m.kyotaku,1)}<small style="color:var(--sub)">本</small></div>`;
+  h+=`<div class="lbl">持ち点とチップ</div>`;
+  g.players.map((p,i)=>i).sort((a,b)=>POS.indexOf(g.players[a].pos)-POS.indexOf(g.players[b].pos)).forEach(i=>{const p=g.players[i];
+   h+=`<div class="wrow"><span class="who">${esc(pname(p.pid))}<small style="display:block;color:var(--sub);font-size:11px">${POSJ[p.pos]}の席</small></span><div class="stepper"><button data-act="ed-step" data-k="s${i}" data-s="-1000">−</button><input class="ptin" style="width:100px" inputmode="numeric" data-ed="s${i}" value="${m.scores[i]}"><button data-act="ed-step" data-k="s${i}" data-s="1000">＋</button></div><span style="font-size:13px;color:var(--sub);font-weight:700">チップ</span>${edStep('c'+i,m.chips[i],1,true)}<label class="chk" style="padding:0;font-size:13px"><input type="checkbox" data-edchk="${i}" ${m.riichi[i]?'checked':''}>リーチ中</label></div>`});
+  const cs=m.chips.reduce((a,b)=>a+(parseInt(b,10)||0),0);h+=`<p class="note" id="edChip">チップ合計 ${cs>0?'+':''}${cs}枚 ${cs===0?'✓ 正常':'<b style="color:var(--red)">0になっていません</b>'}</p>`;
+  h+=`<p class="note" id="edSum">合計 ${fmt(sum)}点（供託込み）${sum!==exp?`<b style="color:var(--red)">　本来の合計 ${fmt(exp)}点と ${fmt(sum-exp)}点ずれています</b>`:'　✓ 合計は正常です'}</p>`;
+  h+=`<div class="btns"><button data-act="close">キャンセル</button><button class="ok" data-act="edit-ok">保存</button></div>`;return h},
+ room(){const m=M;
+  if(m.askCreate)return `<h3>新しい部屋を作りますか？</h3><p class="note">部屋 <b class="num">${fmtCode(m.askCreate)}</b> にはまだデータがありません。このコードで新しく部屋を作ります。</p>${(S.personal?S.personal.games.length:S.games.length)||S.players.length?`<label class="chk"><input type="checkbox" data-roomcopy="1" ${m.copy?'checked':''}>この端末のプレイヤー（${S.players.length}人）と対局記録（${S.games.length}件）を部屋に入れる</label>`:''}<div class="btns"><button data-act="close">やめる</button><button class="ok" data-act="room-create" ${m.busy?'disabled':''}>${m.busy?'作成中…':'部屋を作る'}</button></div>`;
+  return `<h3>部屋に入る／作る</h3><p class="note" style="margin-top:0">仲間から聞いたコードを入力すると、その部屋の対局・名前・成績が見られます。新しく作るときは「ランダムなコードを作る」を押してください。</p>
+  <div class="row" style="border:0"><input class="text num" id="roomIn" value="${esc(m.code||'')}" placeholder="例：ABCD-EFGH-JK" autocomplete="off" autocapitalize="characters" style="font-size:20px;letter-spacing:.08em"></div>
+  <button class="link" data-act="room-gen">ランダムなコードを作る</button>
+  <div class="btns"><button data-act="close">やめる</button><button class="ok" data-act="room-join" ${m.busy?'disabled':''}>${m.busy?'確認中…':'この部屋に入る'}</button></div>
+  <p class="note">コードは長いほど安全です（ランダムなコードは10文字）。部屋のデータはコードから作った鍵で暗号化して保存され、コードを知らない人は中身を読めません。</p>`},
+ roomshow(){return `<h3>仲間と共有する方法</h3><div class="codebig num">${fmtCode(S.room.code)}</div><button class="big-btn" data-act="room-copy" style="margin-top:8px">コードをコピー</button>
+  <ol class="note" style="color:var(--ink);padding-left:20px;margin-top:14px;line-height:1.8"><li>このページのURLを仲間に送る</li><li>上の部屋コードを伝える</li><li>仲間は自分のスマホでURLを開き、「部屋に入る／作る」にコードを入力（登録・ログインは不要）</li><li>データタブの「自分」で自分の名前を選ぶと、自分の収支と参加した半荘がまとめて見られます</li></ol>
+  <p class="note">URLだけ知っていても、コードがなければ部屋の中身は見えません。コードを知っている人は誰でも、この部屋の対局を記録・閲覧できます。</p><div class="btns"><button data-act="close">閉じる</button></div>`},
+ tmenu(){const g=G();return `<h3>メニュー</h3>
+  <div class="row" data-act="show-log" style="cursor:pointer"><div class="lab">局の履歴<small>${g.log.length}件の記録</small></div>›</div>
+  <div class="row" data-act="ask-finish" style="cursor:pointer"><div class="lab">途中終了して精算<small>現在の点数で順位・ポイントを出して記録に残します</small></div>›</div>
+  <div class="row" data-act="suspend" style="cursor:pointer"><div class="lab">中断してメインメニューへ<small>あとから「再開」で続きができます</small></div>›</div>
+  <div class="row" data-act="voice-help" style="cursor:pointer"><div class="lab">音声認識の使い方</div>›</div>
+  <div class="row" data-act="ask-discard" style="cursor:pointer"><div class="lab danger">この対局を破棄<small>なかったことにして、データに残しません（2回確認します）</small></div>›</div>
+  <div class="btns"><button data-act="close">閉じる</button></div>`},
+ log(){const g=G();return `<h3>局の履歴</h3>${trackSvg(g.track,g.players.map(p=>pname(p.pid)),startOf(g.rules,N()))}<div class="lbl">記録</div><div class="log">${g.log.length?g.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join(''):'<div>まだ記録がありません</div>'}</div><div class="btns"><button data-act="tmenu">戻る</button></div>`},
+ confirm(){return `<h3>${M.title}</h3><p class="note">${M.text}</p><div class="btns"><button data-act="close">やめる</button><button class="${M.danger?'ng':'ok'}" data-act="confirm-ok">${M.ok}</button></div>`},
+ rename(){return `<h3>名前を変更</h3><div class="row" style="border:0"><input class="text" id="renameIn" value="${esc(M.name)}" maxlength="12" enterkeyhint="done" data-enter="rename"></div><div class="btns"><button data-act="close">やめる</button><button class="ok" data-act="rename-ok">保存</button></div>`},
+ voicehelp(){return `<h3>音声認識の使い方</h3><div class="note" style="color:var(--ink)">
+  <p>卓の中央のマイクを押すと聞き取りを始めます（もう一度押すと停止）。認識した言葉は中央に小さく表示されます。</p>
+  <p style="margin-top:8px"><b>点数申告の例</b><br>「8000」「ロン、7700」「2000・4000」「4000オール」「満貫」「ハネマン ツモ」「ザンク」「8000、2枚」「チップ2枚オール」</p>
+  <p style="margin-top:8px"><b>リーチ</b><br>「リーチ」とだけ言うと、誰の宣言かを選ぶ画面が出ます（声で人を区別できないため）。</p>
+  <p style="margin-top:8px"><b>雑談と区別する工夫</b><br>・点数表に実在する点数（1000、7700、12000など）だけを候補にします<br>・「円」「時」「人」などが付いた数字は無視します<br>・「誤反応を減らす」がオンなら、短い発声で「ロン・ツモ・点・オール・枚」や満貫などの言葉を含むものだけを拾います<br>・同じ申告が続いても1回だけ反応します<br>・必ず確認画面が出るので、誤認識は「キャンセル」で消せます</p>
+  <p style="margin-top:8px"><b>和了直後のチップ申告</b><br>和了の登録から25秒以内に「2枚」「チップ3枚」と聞こえたら、その和了に追加するか確認します。</p>
+  <p style="margin-top:8px">ChromeなどChromium系ブラウザで使えます。Safariや一部のアプリ内表示では使えません。</p></div><div class="btns"><button data-act="close">閉じる</button></div>`},
+ result(){const r=M.rec;const R=r.rules;const d=new Date(r.date);const mins=r.end?Math.round((r.end-r.date)/60000):null;
+  const P=r.players.slice().sort((a,b)=>a.rank-b.rank);
+  let h=`<h3>対局結果</h3><p class="note" style="margin-top:0">${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${hm(r.date)}${r.end?'〜'+hm(r.end):''}${mins!=null?'（'+mins+'分）':''}<br>${r.mode}人麻雀・${R.gameLength==='tonpu'?'東風':'半荘'}・${esc(r.reason)}　${fmt(r.mode===4?R.start4:R.start3)}持ち${fmt(r.mode===4?R.return4:R.return3)}返し　ウマ${r.mode===4?R.umaSmall+'-'+R.umaBig:R.uma3}　チップ1枚=${fmt(R.chipPoints)}点${R.kiriage?'　切り上げ満貫':''}</p>`;
+  h+=`<div class="urebox"><label for="ureIn">1ptあたりのうれしさ</label><input id="ureIn" class="ptin" inputmode="decimal" data-ure="1" value="${esc(r.ure??'')}" placeholder="未入力"><small>合計ptは小数点以下を四捨五入して計算します</small></div>`;
+  h+=`<div id="resTable">${resultTable(r)}</div>`;
+  {const order=r.pids||r.players.map(p=>p.pid);const names=order.map(pid=>{const q=r.players.find(x=>x.pid===pid);return q?q.name:'?'});h+=`<div class="lbl">局ごとの持ち点の推移</div>${trackSvg(r.track,names,r.mode===4?R.start4:R.start3)}`}
+  h+=`<div class="lbl">この対局の成績</div><div style="overflow-x:auto"><table class="dt res"><thead><tr><th>名前</th><th>和了</th><th>放銃</th><th>リーチ</th><th>ツモ</th><th>最高和了</th><th>めくり</th></tr></thead><tbody>${P.map(p=>{const st=p.st||{};return `<tr><td><b>${esc(p.name)}</b></td><td class="num">${st.agari||0}</td><td class="num">${st.houju||0}</td><td class="num">${st.riichi||0}</td><td class="num">${st.tsumo||0}</td><td class="num">${st.maxAgari?fmt(st.maxAgari):'—'}</td><td class="num">${st.mekuri?(st.mekuriWin||0)+'/'+st.mekuri:'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+  const ronsBy={};(r.rons||[]).forEach(x=>{const k=x.w+'>'+x.l;ronsBy[k]=(ronsBy[k]||0)+x.pts});
+  const nm=pid=>{const q=r.players.find(x=>x.pid===pid);return q?esc(q.name):'?'};
+  const ronList=Object.entries(ronsBy).map(([k,v])=>{const [w,l]=k.split('>');return `${nm(w)} ← ${nm(l)} ${fmt(v)}`});
+  if(ronList.length)h+=`<div class="lbl">ロンの内訳（和了 ← 放銃）</div><div class="note" style="margin-top:0">${ronList.join('<br>')}</div>`;
+  h+=`<details class="logd"><summary>局の経過（${(r.log||[]).length}件）</summary><div class="log">${(r.log||[]).map(l=>`<div>${esc(l)}</div>`).join('')||'<div>記録なし</div>'}</div></details>`;
+  h+=`<div class="btns"><button class="danger" style="border-color:var(--red);flex:.6" data-act="del-game" data-id="${r.id}">記録を削除</button><button class="ok" data-act="close">閉じる</button></div>`;return h},
+};
+
+/* ---------- イベント ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;const g=G();
+ if(e.target===$('#modal'))return;
+ switch(a){
+  case 'tab':tab=b.dataset.tab;if(view!=='menu')show('menu');else renderMenu();scrollTo(0,0);break;
+  case 'go-menu':show('menu');break;
+  case 'new-game':if(S.players.length<3){tab='players';renderMenu();toast('プレイヤーを3人以上登録してください');break}
+   if(S.current){openModal('confirm',{title:'新しい対局をはじめますか？',text:'対局中のデータは破棄されます。',ok:'破棄してはじめる',danger:true,then:()=>{S.current=null;saveCurrent();newSetup();show('setup')}});break}
+   newSetup();show('setup');break;
+  case 'resume':show('table');break;
+  case 'su-mode':setup.mode=+b.dataset.v;if(setup.mode===3)setup.empty=setup.empty||'top';renderSetup();break;
+  case 'su-dealer':setup.dealer=b.dataset.p;renderSetup();break;
+  case 'su-empty':setup.empty=b.dataset.p;setup.seat[b.dataset.p]='';renderSetup();break;
+  case 'su-random':{const act=POS.filter(p=>!(setup.mode===3&&p===setup.empty));setup.dealer=act[Math.floor(Math.random()*act.length)];renderSetup();toast('東家：'+POSJ[setup.dealer]+'の席');break}
+  case 'su-start':startGame();break;
+  case 'riichi':toggleRiichi(+b.dataset.i);break;
+  case 'chip':{const i=+b.dataset.i,d=+b.dataset.d,now=Date.now();if(now-chipSnapT>4000)snapshot();chipSnapT=now;g.players[i].chips+=d;touch();renderTable();break}
+  case 'diff':{const i=+b.dataset.i;diffBase=diffBase===i?null:i;clearTimeout(diffTimer);if(diffBase!==null)diffTimer=setTimeout(()=>{diffBase=null;if(view==='table')renderTable()},8000);renderTable();break}
+  case 'mic':micToggle();break;
+  case 'open-ron':openAgari({type:'ron'});break;
+  case 'open-tsumo':openAgari({type:'tsumo'});break;
+  case 'open-ryu':openModal('ryu',{tenpai:g.players.map((p,i)=>p.riichi?i:-1).filter(i=>i>=0),abort:false});break;
+  case 'open-move':openModal('move',{from:null,to:null,pts:0,chips:0});break;
+  case 'undo':if(!g.hist.length){toast('取り消せる操作がありません');break}{lastAgari=null;const prev=g.hist.pop();const hist=g.hist;S.current={...prev,hist};touch();renderTable();toast('1つ前の状態に戻しました')}break;
+  case 'tmenu':openModal('tmenu',{});break;
+  case 'room-open':openModal('room',{code:'',copy:true});setTimeout(()=>$('#roomIn')&&$('#roomIn').focus(),50);break;
+  case 'room-gen':{const inp=$('#roomIn');M.code=fmtCode(newCode());if(inp)inp.value=M.code;break}
+  case 'room-join':{const inp=$('#roomIn');M.code=inp?inp.value:M.code;roomTryJoin(M.code,false);break}
+  case 'room-create':roomTryJoin(M.askCreate,true);break;
+  case 'room-show':openModal('roomshow',{});break;
+  case 'room-copy':try{navigator.clipboard.writeText(fmtCode(S.room.code)).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした。手で控えてください'))}catch(e){toast('コピーできませんでした')}break;
+  case 'room-leave':if(S.current){toast('対局中は退出できません');break}openModal('confirm',{title:'部屋から退出しますか？',text:'この端末は部屋に入る前の自分のデータに戻ります。部屋のデータは消えません（同じコードでいつでも戻れます）。',ok:'退出する',then:roomLeave});break;
+  case 'me':S.me=b.dataset.id||null;saveLocal();renderMenu();break;
+  case 'open-edit':openModal('edit',{scores:g.players.map(p=>p.score),chips:g.players.map(p=>p.chips),riichi:g.players.map(p=>p.riichi),wind:g.wind,dealer:g.dealer,honba:g.honba,kyotaku:g.kyotaku});break;
+  case 'ed-wind':M.wind=+b.dataset.v;renderModal();break;
+  case 'ed-dealer':M.dealer=+b.dataset.v;renderModal();break;
+  case 'ed-step':{const k=b.dataset.k;const v=(parseInt(edGet(k),10)||0)+(+b.dataset.s);edSet(k,v);const inp=document.querySelector(`[data-ed="${k}"]`);if(inp)inp.value=edGet(k);edSum();break}
+  case 'edit-ok':applyEdit();break;
+  case 'show-log':openModal('log',{});break;
+  case 'voice-help':openModal('voicehelp',{});break;
+  case 'suspend':closeModal();show('menu');break;
+  case 'ask-finish':openModal('confirm',{title:'対局を終了して精算しますか？',text:'現在の持ち点で順位・ウマ・オカ・チップを計算し、記録に保存します。',ok:'精算する',then:()=>finishGame('途中終了')});break;
+  case 'ask-discard':{const g=S.current;if(!g)break;const sum=esc(roundLabel(g)+' '+g.honba+'本場　'+g.players.map(p=>pname(p.pid)+' '+fmt(p.score)).join('　'));
+   openModal('confirm',{title:'この対局を破棄しますか？（1回目の確認）',text:'破棄すると、この半荘はなかったことになり、成績・収支・履歴のどこにも残りません。<br><small>'+sum+'</small>',ok:'破棄へ進む',danger:true,then:()=>{
+    openModal('confirm',{title:'本当に破棄しますか？（最終確認）',text:'<b>元に戻せません。</b>途中までの点数を記録に残したい場合は、やめて「途中終了して精算」を選んでください。',ok:'完全に破棄する',danger:true,then:()=>{clearTimeout(curTimer);S.current=null;lastAgari=null;saveLocal();dbSet('current',{g:null,t:Date.now()});roomLiveSync();show('menu');toast('対局を破棄しました')}})}});break}
+  case 'confirm-ok':{const f=M.then;closeModal();f&&f();break}
+  case 'close':{const k=M&&M.kind;closeModal();if(k==='result'&&view==='menu')renderMenu();break}
+  case 'atype':{const m=M;const nt=b.dataset.v;if(nt===m.type)break;if(nt==='tsumo'){const a=m.active??m.winners[0];if(a!=null&&m.sel[a])m.tsel=m.sel[a];m.winners=a!=null?[a]:[];m.loser=null}else{const w=m.winners[0];if(w!=null&&m.tsel)m.sel[w]=m.tsel}m.type=nt;m.typeUnknown=false;renderModal();break}
+  case 'sel':{const m=M;const sl=b.dataset.lv?{lv:b.dataset.lv}:{h:+b.dataset.h,f:+b.dataset.f};if(m.type==='ron'){if(m.active==null)break;m.sel[m.active]=sl}else m.tsel=sl;renderModal();break}
+  case 'active':if(e.target.closest('input,.stepper'))break;M.active=+b.dataset.i;renderModal();break;
+  case 'pick':pick(b.dataset.name,+b.dataset.i);break;
+  case 'mstep':{const k=b.dataset.k,s=+b.dataset.s;const inp=document.querySelector(`[data-m="${k}"]`);const v=Math.max(0,(+inp.value||0)+s);inp.value=v;setM(k,v);break}
+  case 'agari-ok':applyAgari(M);break;
+  case 'ryu-ok':applyRyu(M);break;
+  case 'move-ok':applyMove(M);break;
+  case 'chipadd-ok':{adjLastChips(M.chips);closeModal();break}
+  case 'la-chip':adjLastChips(+b.dataset.d);break;
+  case 'la-close':lastAgari=null;renderTable();break;
+  case 'pend-now':flushPending();break;
+  case 'pend-cancel':cancelPending();renderTable();break;
+  case 'yame-ok':closeModal();finishGame('アガリ止め');break;
+  case 'yame-no':closeModal();renderTable();break;
+  case 'rule-bool':S.rules[b.dataset.k]=!S.rules[b.dataset.k];saveMain();renderMenu();break;
+  case 'rule-seg':S.rules[b.dataset.k]=b.dataset.v;saveMain();renderMenu();break;
+  case 'rule-step':{const k=b.dataset.k;S.rules[k]=Math.max(0,(+S.rules[k]||0)+(+b.dataset.s));saveMain();renderMenu();break}
+  case 'uma':S.rules.umaSmall=+b.dataset.a;S.rules.umaBig=+b.dataset.b;saveMain();renderMenu();break;
+  case 'rule-reset':openModal('confirm',{title:'ルールを初期値に戻しますか？',text:'',ok:'戻す',then:()=>{S.rules={...DEFAULT_RULES};saveMain();renderMenu()}});break;
+  case 'rename':{const p=S.players.find(x=>x.id===b.dataset.id);openModal('rename',{id:p.id,name:p.name});setTimeout(()=>$('#renameIn')&&$('#renameIn').focus(),50);break}
+  case 'rename-ok':doRename();break;
+  case 'add-player':addPlayer();break;
+  case 'del-player':{const p=S.players.find(x=>x.id===b.dataset.id);if(S.current&&S.current.players.some(q=>q.pid===p.id)){toast('対局中のプレイヤーは削除できません');break}openModal('confirm',{title:esc(p.name)+' を削除しますか？',text:'過去の対局記録は残ります。',ok:'削除',danger:true,then:()=>{S.players=S.players.filter(x=>x.id!==p.id);saveMain();renderMenu()}});break}
+  case 'dsub':dataSub=b.dataset.v;dataPlayer=null;renderMenu();break;
+  case 'dmode':dataMode=b.dataset.v;renderMenu();break;
+  case 'dplayer':dataPlayer=b.dataset.id||null;renderMenu();scrollTo(0,0);break;
+  case 'pbase':pairBase=b.dataset.id;renderMenu();break;
+  case 'show-result':{const r=S.games.find(x=>x.id===b.dataset.id);if(r)openModal('result',{rec:r});break}
+  case 'del-game':{const id=b.dataset.id;openModal('confirm',{title:'この対局記録を削除しますか？',text:'データタブの集計からも外れます。',ok:'削除',danger:true,then:()=>{S.games=S.games.filter(x=>x.id!==id);saveLocal();if(S.room)roomDel('g_'+id);else dbDel('g_'+id);renderMenu()}});break}
+ }
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&M&&!['yame'].includes(M.kind))closeModal()});
+function pick(name,i){const m=M;
+ if(name==='winner'){const had=m.winners.includes(i);if(m.type==='ron'&&G().rules.doubleRon==='multi'){m.winners=had?m.winners.filter(x=>x!==i):[...m.winners,i]}else m.winners=had?[]:[i];if(!had)m.active=i;if(m.loser===i)m.loser=null}
+ else if(name==='loser')m.loser=m.loser===i?null:i;
+ else if(name==='tenpai')m.tenpai=m.tenpai.includes(i)?m.tenpai.filter(x=>x!==i):[...m.tenpai,i];
+ else if(name==='from')m.from=m.from===i?null:i;
+ else if(name==='to')m.to=m.to===i?null:i;
+ else if(name==='vr'){closeModal();toggleRiichi(i,true);return}
+ renderModal()}
+function edStep(k,v,st,neg){return `<div class="stepper"><button data-act="ed-step" data-k="${k}" data-s="${-st}">−</button><input class="num" style="width:54px;text-align:center" inputmode="numeric" data-ed="${k}" value="${v}"><button data-act="ed-step" data-k="${k}" data-s="${st}">＋</button></div>`}
+function edSet(k,v){const m=M;if(k==='honba'||k==='kyotaku')m[k]=Math.max(0,v);else if(k[0]==='s')m.scores[+k.slice(1)]=v;else if(k[0]==='c')m.chips[+k.slice(1)]=v}
+function edGet(k){const m=M;if(k==='honba'||k==='kyotaku')return m[k];if(k[0]==='s')return m.scores[+k.slice(1)];return m.chips[+k.slice(1)]}
+function edSum(){const g=G(),n=N();const sum=M.scores.reduce((a,b)=>a+(+b||0),0)+M.kyotaku*1000;const exp=startOf(g.rules,n)*n;const cs=M.chips.reduce((a,b)=>a+(parseInt(b,10)||0),0);const ec=$('#edChip');if(ec)ec.innerHTML=`チップ合計 ${cs>0?'+':''}${cs}枚 ${cs===0?'✓ 正常':'<b style="color:var(--red)">0になっていません</b>'}`;const el=$('#edSum');if(el)el.innerHTML=`合計 ${fmt(sum)}点（供託込み）${sum!==exp?`<b style="color:var(--red)">　本来の合計 ${fmt(exp)}点と ${fmt(sum-exp)}点ずれています</b>`:'　✓ 合計は正常です'}`}
+function applyEdit(){const g=G(),m=M;snapshot();const ch=[];
+ g.players.forEach((p,i)=>{const sc=parseInt(m.scores[i],10)||0,c=parseInt(m.chips[i],10)||0;if(sc!==p.score)ch.push(`${pname(p.pid)} ${fmt(p.score)}→${fmt(sc)}`);if(c!==p.chips)ch.push(`${pname(p.pid)} チップ${p.chips}→${c}`);p.score=sc;p.chips=c;if(p.riichi!==!!m.riichi[i]){ch.push(`${pname(p.pid)} リーチ${m.riichi[i]?'あり':'なし'}`);p.riichi=!!m.riichi[i]}});
+ if(m.wind!==g.wind||m.dealer!==g.dealer)ch.push(`局 ${roundLabel(g)}→${WINDS[m.wind]}${m.dealer+1}局`);if(m.honba!==g.honba)ch.push(`本場 ${g.honba}→${m.honba}`);if(m.kyotaku!==g.kyotaku)ch.push(`供託 ${g.kyotaku}→${m.kyotaku}`);
+ g.wind=m.wind;g.dealer=m.dealer;g.honba=m.honba;g.kyotaku=m.kyotaku;
+ if(ch.length)logLine('状況修正：'+ch.join('、'));closeModal();touch();renderTable();toast(ch.length?'修正しました':'変更はありません')}
+function setM(k,v){const m=M;if(k[0]==='c'&&k!=='mc')m.chips[+k.slice(1)]=v;else if(k==='tc')m.tchips=v;else if(k==='mc')m.chips=v}
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.ure&&M&&M.kind==='result'){const r=M.rec;const v=t.value.trim();r.ure=v===''||isNaN(+v)?'':v;S.rules.lastUre=r.ure;$('#resTable').innerHTML=resultTable(r);clearTimeout(ureTimer);ureTimer=setTimeout(()=>{saveLocal();saveGame(r);saveMain()},700);return}
+ if(t.dataset.rule){const v=parseInt(t.value,10);if(!isNaN(v)){S.rules[t.dataset.rule]=v;saveMain()}return}
+ if(!M)return;
+ if(t.dataset.pt!==undefined){M.pts[+t.dataset.pt]=t.value;M.level=null}
+ else if(t.dataset.tk){M[t.dataset.tk]=t.value;M.level=null}
+ else if(t.dataset.m){setM(t.dataset.m,+t.value||0)}
+ else if(t.dataset.mv){M.pts=t.value}
+ else if(t.dataset.mchk){M[t.dataset.mchk]=t.checked}
+ else if(t.dataset.roomcopy){M.copy=t.checked}
+ else if(t.dataset.ed){edSet(t.dataset.ed,t.value===''||t.value==='-'?t.value:(parseInt(t.value,10)||0));edSum()}
+ else if(t.dataset.edchk!==undefined){M.riichi[+t.dataset.edchk]=t.checked}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.seat!==undefined){setup.seat[t.dataset.seat]=t.value;renderSetup();return}
+ if(t.dataset.calc&&M){const key=t.dataset.calc;const han=document.querySelector(`[data-calc="${key}"][data-part="han"]`).value,fu=document.querySelector(`[data-calc="${key}"][data-part="fu"]`).value;if(!han)return;
+  const g=G();const b=baseOf(han,fu,g.rules.kiriage);M.level=null;
+  if(key[0]==='r'){const w=+key.slice(1);const v=up100(b*(w===g.dealer?6:4));M.pts[w]=v;document.querySelector(`[data-pt="${w}"]`).value=v}
+  else{const w=M.winners[0];if(w===g.dealer){M.all=up100(b*2);document.querySelector('[data-tk="all"]').value=M.all}else{M.ko=up100(b);M.oya=up100(b*2);document.querySelector('[data-tk="ko"]').value=M.ko;document.querySelector('[data-tk="oya"]').value=M.oya}}}
+});
+function addPlayer(){const inp=$('#newName');if(!inp)return;const name=inp.value.trim();if(!name){toast('名前を入力してください');inp.focus();return}if(S.players.some(p=>p.name===name)){toast('同じ名前が登録済みです');return}S.players.push({id:uid(),name});renderMenu();try{saveMain()}catch(e){console.warn(e)}toast(name+' を登録しました');setTimeout(()=>$('#newName')&&$('#newName').focus(),30)}
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;const f=e.target.dataset&&e.target.dataset.enter;if(!f)return;e.preventDefault();if(f==='add-player')addPlayer();else if(f==='rename')doRename()});
+function doRename(){const v=$('#renameIn').value.trim();if(!v)return;const p=S.players.find(x=>x.id===M.id);p.name=v;saveMain();closeModal();renderMenu()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='table'){wake=null;keepAwake()}});
+
+/* ---------- 起動 ---------- */
+addEventListener('error',e=>{toast('エラーが起きました：'+String(e.message||'').slice(0,60))});
+addEventListener('unhandledrejection',e=>console.warn(e.reason));
+loadLocal();
+show('menu');
+initCloud();
+initDictation();
+</script>
+</body>
+</html>
