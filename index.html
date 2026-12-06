@@ -300,7 +300,7 @@ const DEFAULT_RULES={gameLength:'hanchan',westIn:true,tobi:true,agariYame:true,
  start4:25000,return4:30000,umaBig:20,umaSmall:10,honba4:300,noten4:3000,
  start3:35000,return3:40000,uma3:20,honba3:1000,noten3:2000,tsumoson:true,
  kiriage:true,doubleRon:'multi',kyotakuToTop:true,rounding:'gosha',chipPoints:2000,
- yakitori:false,yakitoriPt:10,tobiPt:0,rate:0,voiceStrict:true,tieRule:'seat'};
+ yakitori:false,yakitoriPt:10,tobiPt:0,rate:0,voiceStrict:true,tieRule:'seat',umaMode:'preset',umaTbl4:[20,10,-10,-20],umaTbl3:[20,0,-20],umaCond4:[],umaCond3:[]};
 
 let S={players:[],rules:{...DEFAULT_RULES},games:[],current:null,updated:0};
 let view='menu',tab='play',dataSub='me',dataMode='all',dataPlayer=null,pairBase=null;
@@ -446,7 +446,7 @@ function menuPlay(){
  if(S.current){const g=S.current;h+=`<section class="sec"><h2>対局中</h2><div class="resume"><div style="flex:1"><b>${roundLabel(g)} ${g.honba}本場</b><div style="font-size:13px;color:var(--sub)">${g.players.map(p=>esc(pname(p.pid))+' '+fmt(p.score)).join('　')}</div></div><button class="big-btn" style="width:auto;padding:12px 18px;font-size:16px" data-act="resume">再開</button></div><div style="display:flex;gap:16px;padding-top:10px"><button class="link" data-act="ask-finish">途中終了して精算</button><button class="link danger" data-act="ask-discard">この対局を破棄</button></div></section>`}
  h+=`<section class="sec"><button class="big-btn${S.current?' ghost':''}" data-act="new-game">新しい対局をはじめる</button>${S.players.length<3?`<p class="note">先に「プレイヤー」タブで3人以上登録してください。</p>`:''}</section>`;
  const R=S.rules;
- h+=`<section class="sec"><h2>現在のルール</h2><div class="note" style="margin-top:8px">${R.gameLength==='tonpu'?'東風戦':'半荘戦'}／4人 ${fmt(R.start4)}持ち${fmt(R.return4)}返し ウマ${R.umaSmall}-${R.umaBig}／3人 ${fmt(R.start3)}持ち${fmt(R.return3)}返し ウマ${R.uma3}／チップ1枚=${fmt(R.chipPoints)}点相当${R.kiriage?'／切り上げ満貫':''}${R.yakitori?'／ヤキトリ'+R.yakitoriPt+'pt':''}　<button class="link" data-act="tab" data-tab="rules">変更</button></div></section>`;
+ h+=`<section class="sec"><h2>現在のルール</h2><div class="note" style="margin-top:8px">${R.gameLength==='tonpu'?'東風戦':'半荘戦'}／4人 ${fmt(R.start4)}持ち${fmt(R.return4)}返し ウマ${umaTxt(R,4)}／3人 ${fmt(R.start3)}持ち${fmt(R.return3)}返し ウマ${umaTxt(R,3)}／チップ1枚=${fmt(R.chipPoints)}点相当${R.kiriage?'／切り上げ満貫':''}${R.yakitori?'／ヤキトリ'+R.yakitoriPt+'pt':''}　<button class="link" data-act="tab" data-tab="rules">変更</button></div></section>`;
  const rec=S.games.slice(-5).reverse();
  h+=`<section class="sec"><h2>最近の対局</h2>${rec.length?rec.map(gameRow).join(''):'<div class="empty">まだ対局記録がありません</div>'}</section>`;
  return h;
@@ -516,15 +516,32 @@ const RULE_FIELDS=[
  {sec:'音声認識'},
  {k:'voiceStrict',l:'誤反応を減らす',d:'短い申告と、ロン・ツモ・点・オール・枚などを含む発声だけを拾う',t:'bool'},
 ];
+
+/* ---------- ウマの自由設定・場合分け ---------- */
+const umaTxt=(R,n)=>R.umaMode==='custom'?(R['umaTbl'+n].map(v=>(v>0?'+':'')+v).join('/')+(R['umaCond'+n].length?'（条件'+R['umaCond'+n].length+'件）':'')):(n===4?R.umaSmall+'-'+R.umaBig:String(R.uma3));
+function umaModeRow(R){return `<div class="row"><div class="lab">ウマの設定方法<small>自由設定：着順ごとの値と、「2着が○○点以上なら」などの場合分けを決められます</small></div><div class="seg"><button class="${R.umaMode!=='custom'?'on':''}" data-act="rule-seg" data-k="umaMode" data-v="preset">かんたん</button><button class="${R.umaMode==='custom'?'on':''}" data-act="rule-seg" data-k="umaMode" data-v="custom">自由設定</button></div></div>`}
+function umaInputs(n,vals,attr){return vals.map((v,k)=>`<label class="umain"><small>${k+1}着</small><input class="ptin" type="text" autocomplete="off" style="width:62px;font-size:17px" ${attr}="${k}" value="${v}"></label>`).join('')}
+function umaCustomHtml(R){let h='';
+ [4,3].forEach(n=>{const tbl=R['umaTbl'+n],conds=R['umaCond'+n];const sum=tbl.reduce((a,b)=>a+b,0);
+  h+=`<div class="row" style="flex-wrap:wrap;gap:8px"><div class="lab" style="flex:1 1 100%">${n}人麻雀のウマ（pt）<small>${sum===0?'合計0（通常のウマ）':'合計が0ではありません。1着もこの値のまま使います（ウマ・オカの合計は0になりません）'}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap">${umaInputs(n,tbl,'data-uma-'+n)}</div></div>`;
+  conds.forEach((c,i)=>{h+=`<div class="row" style="flex-wrap:wrap;gap:8px;background:var(--soft);padding:10px 8px;border-radius:8px;margin:4px 0"><div style="flex:1 1 100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">条件${i+1}</b><select data-cw="${n}:${i}" style="font-size:16px">${Array.from({length:n},(_,k)=>`<option value="${k+1}" ${c.who===k+1?'selected':''}>${k+1}着</option>`).join('')}</select>の持ち点が<input class="ptin" type="text" inputmode="numeric" style="width:84px;font-size:17px" data-cp="${n}:${i}" value="${c.pts}">点<select data-co="${n}:${i}" style="font-size:16px"><option value="ge" ${c.op==='ge'?'selected':''}>以上</option><option value="le" ${c.op==='le'?'selected':''}>以下</option></select>のとき<button class="link danger" data-act="cond-del" data-n="${n}" data-i="${i}" style="margin-left:auto">削除</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><small style="align-self:center">この場合のウマ</small>${umaInputs(n,c.uma,'data-cu-'+n+'-'+i)}</div></div>`});
+  h+=`<div class="row" style="border:0"><button class="link" data-act="cond-add" data-n="${n}">＋ ${n}人麻雀の条件（場合分け）を追加</button>${conds.length?'<small style="color:var(--sub)">上から順に調べ、最初に当てはまった条件のウマを使います。どれにも当てはまらなければ上の通常のウマです。</small>':''}</div>`});
+ return h}
+function umaFor(R,n,P,order){let u=n===4?[R.umaBig,R.umaSmall,-R.umaSmall,-R.umaBig]:[R.uma3,0,-R.uma3];
+ if(R.umaMode==='custom'){u=(R['umaTbl'+n]||u).slice();for(const c of (R['umaCond'+n]||[])){const p=P[order[c.who-1]];if(p&&(c.op==='le'?p.score<=c.pts:p.score>=c.pts)){u=c.uma.slice();break}}}
+ return u}
+function ownRule(k){S.rules[k]=JSON.parse(JSON.stringify(S.rules[k]))}
+const numOr=(v,d)=>{const x=parseFloat(String(v).replace(/[−－ー]/g,'-'));return isNaN(x)?d:x};
 function menuRules(){
  const R=S.rules;let h='<p class="note" style="margin-top:14px">変更は次の対局から反映されます（対局中の卓のルールは開始時のまま）。</p>';let open=false;
  for(const f of RULE_FIELDS){
+  if(R.umaMode==='custom'&&f.k==='uma3')continue;
   if(f.sec){if(open)h+='</section>';h+=`<section class="sec"><h2>${f.sec}</h2>`;open=true;continue}
   let ctl='';
   if(f.t==='bool')ctl=`<button class="sw${R[f.k]?' on':''}" data-act="rule-bool" data-k="${f.k}" aria-label="${f.l}"></button>`;
   else if(f.t==='seg')ctl=`<div class="seg">${f.o.map(([v,l])=>`<button class="${R[f.k]===v?'on':''}" data-act="rule-seg" data-k="${f.k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   else if(f.t==='num')ctl=`<div class="stepper"><button data-act="rule-step" data-k="${f.k}" data-s="${-f.s}">−</button><input class="num" inputmode="numeric" data-rule="${f.k}" value="${R[f.k]}"><button data-act="rule-step" data-k="${f.k}" data-s="${f.s}">＋</button></div>`;
-  else if(f.t==='uma4'){h+=`<div class="row" style="flex-wrap:wrap"><div class="lab">ウマ<small>1位 +${R.umaBig}／2位 +${R.umaSmall}／3位 −${R.umaSmall}／4位 −${R.umaBig}</small><div class="chipsel">${[[5,10],[10,20],[10,30],[20,30],[0,0]].map(([a,b])=>`<button class="${R.umaSmall===a&&R.umaBig===b?'on':''}" data-act="uma" data-a="${a}" data-b="${b}">${a?a+'-'+b:'なし'}</button>`).join('')}</div></div><div style="display:flex;gap:6px;align-items:center"><input class="ptin" style="width:58px;font-size:17px" data-rule="umaSmall" value="${R.umaSmall}" inputmode="numeric">-<input class="ptin" style="width:58px;font-size:17px" data-rule="umaBig" value="${R.umaBig}" inputmode="numeric"></div></div>`;continue}
+  else if(f.t==='uma4'){h+=umaModeRow(R);if(R.umaMode==='custom'){h+=umaCustomHtml(R);continue}h+=`<div class="row" style="flex-wrap:wrap"><div class="lab">ウマ<small>1位 +${R.umaBig}／2位 +${R.umaSmall}／3位 −${R.umaSmall}／4位 −${R.umaBig}</small><div class="chipsel">${[[5,10],[10,20],[10,30],[20,30],[0,0]].map(([a,b])=>`<button class="${R.umaSmall===a&&R.umaBig===b?'on':''}" data-act="uma" data-a="${a}" data-b="${b}">${a?a+'-'+b:'なし'}</button>`).join('')}</div></div><div style="display:flex;gap:6px;align-items:center"><input class="ptin" style="width:58px;font-size:17px" data-rule="umaSmall" value="${R.umaSmall}" inputmode="numeric">-<input class="ptin" style="width:58px;font-size:17px" data-rule="umaBig" value="${R.umaBig}" inputmode="numeric"></div></div>`;continue}
   h+=`<div class="row"><div class="lab">${f.l}${f.d?`<small>${f.d}</small>`:''}</div>${ctl}</div>`;
  }
  h+=`</section><section class="sec"><button class="link" data-act="rule-reset">初期値に戻す</button></section>`;
@@ -783,14 +800,15 @@ function trig(a){const b=document.createElement('button');b.dataset.act=a;docume
 function finishGame(reason){lastAgari=null;cancelPending();
  const g=G(),n=N(),R=g.rules;const P=g.players.map(p=>({...p}));const ret=retOf(R,n);
  const order=rankOrder(P);if(R.kyotakuToTop&&g.kyotaku){const tg=R.tieRule==='split'?order.filter(i=>P[i].score===P[order[0]].score):[order[0]];tg.forEach(i=>P[i].score+=g.kyotaku*1000/tg.length)}
- const uma=n===4?[R.umaBig,R.umaSmall,-R.umaSmall,-R.umaBig]:[R.uma3,0,-R.uma3];
+ const uma=umaFor(R,n,P,order);
  const res=P.map(p=>({pid:p.pid,name:pname(p.pid),pos:p.pos,score:p.score,chips:p.chips,st:p.st,rank:0,pt:0,chipPt:0,yak:0,tobi:0,total:0}));
  const split=R.tieRule==='split';
  // 同点グループ（分け合う設定のときだけ。起家優先なら全員が別々の順位）
  const grp=[];order.forEach((i,r)=>{const last=grp[grp.length-1];if(split&&last&&P[last[0]].score===P[i].score)last.push(i);else grp.push([i])});
  let others=0,slot=0;const topG=grp[0];
  grp.forEach((G2,gi)=>{const r0=slot;const u=G2.reduce((a,_,k)=>a+uma[r0+k],0)/G2.length;G2.forEach(i=>{res[i].rank=r0+1;if(gi>0){const v=(roundK(res[i].score,R.rounding)-ret)/1000+u;res[i].pt=Math.round(v*10)/10;others+=res[i].pt}});slot+=G2.length});
- topG.forEach(i=>{res[i].pt=Math.round(-others/topG.length*10)/10});
+ const zs=uma.reduce((a,b)=>a+b,0)===0;const okaT=(ret-startOf(R,n))*n/1000;
+ topG.forEach((i,k)=>{if(zs)res[i].pt=Math.round(-others/topG.length*10)/10;else{const u=topG.reduce((a,_,q)=>a+uma[q],0)/topG.length;res[i].pt=Math.round(((roundK(res[i].score,R.rounding)-ret)/1000+u+okaT/topG.length)*10)/10}});
  res.forEach(x=>x.chipPt=Math.round(x.chips*R.chipPoints/100)/10);
  if(R.yakitori){const Y=res.filter(x=>!x.st.agari),NY=res.filter(x=>x.st.agari);if(Y.length&&NY.length){Y.forEach(x=>x.yak-=R.yakitoriPt);NY.forEach(x=>x.yak+=R.yakitoriPt*Y.length/NY.length)}}
  if(R.tobiPt&&g.tobiBy&&g.tobiBy.by.length){g.tobiBy.busted.forEach(b=>{const x=res.find(r=>r.pid===b);x.tobi-=R.tobiPt;g.tobiBy.by.forEach(w=>{res.find(r=>r.pid===w).tobi+=R.tobiPt/g.tobiBy.by.length})})}
@@ -1110,6 +1128,8 @@ document.addEventListener('click',e=>{
   case 'yame-ok':closeModal();finishGame('アガリ止め');break;
   case 'yame-no':closeModal();renderTable();break;
   case 'rule-bool':S.rules[b.dataset.k]=!S.rules[b.dataset.k];saveMain();renderMenu();break;
+  case 'cond-add':{const n=+b.dataset.n,k='umaCond'+n;ownRule(k);S.rules[k].push({who:2,op:'ge',pts:n===4?40000:50000,uma:S.rules['umaTbl'+n].slice()});saveMain();renderMenu();break}
+  case 'cond-del':{const n=+b.dataset.n,k='umaCond'+n;ownRule(k);S.rules[k].splice(+b.dataset.i,1);saveMain();renderMenu();break}
   case 'rule-seg':S.rules[b.dataset.k]=b.dataset.v;saveMain();renderMenu();break;
   case 'rule-step':{const k=b.dataset.k;S.rules[k]=Math.max(0,(+S.rules[k]||0)+(+b.dataset.s));saveMain();renderMenu();break}
   case 'uma':S.rules.umaSmall=+b.dataset.a;S.rules.umaBig=+b.dataset.b;saveMain();renderMenu();break;
@@ -1146,6 +1166,11 @@ function applyEdit(){const g=G(),m=M;snapshot();const ch=[];
  if(ch.length)logLine('状況修正：'+ch.join('、'));closeModal();touch();renderTable();toast(ch.length?'修正しました':'変更はありません')}
 function setM(k,v){const m=M;if(k[0]==='c'&&k!=='mc')m.chips[+k.slice(1)]=v;else if(k==='tc')m.tchips=v;else if(k==='mc')m.chips=v}
 document.addEventListener('input',e=>{const t=e.target;
+ if(t.attributes&&t.classList&&t.classList.contains('ptin')){const a=t.attributes;for(let q=0;q<a.length;q++){const nm=a[q].name,mm=nm.match(/^data-uma-(4|3)$/);if(mm){const k='umaTbl'+mm[1];ownRule(k);S.rules[k][+a[q].value]=numOr(t.value,0);saveMain();return}
+   const m2=nm.match(/^data-cu-(4|3)-(\d+)$/);if(m2){const k='umaCond'+m2[1];ownRule(k);S.rules[k][+m2[2]].uma[+a[q].value]=numOr(t.value,0);saveMain();return}}}
+ if(t.dataset.cp){const [n,i]=t.dataset.cp.split(':');const k='umaCond'+n;ownRule(k);S.rules[k][+i].pts=Math.round(numOr(t.value,0));saveMain();return}
+ if(t.dataset.cw){const [n,i]=t.dataset.cw.split(':');const k='umaCond'+n;ownRule(k);S.rules[k][+i].who=+t.value;saveMain();return}
+ if(t.dataset.co){const [n,i]=t.dataset.co.split(':');const k='umaCond'+n;ownRule(k);S.rules[k][+i].op=t.value;saveMain();return}
  if(t.dataset.ure&&M&&M.kind==='result'){const r=M.rec;const v=t.value.trim();r.ure=v===''||isNaN(+v)?'':v;S.rules.lastUre=r.ure;$('#resTable').innerHTML=resultTable(r);clearTimeout(ureTimer);ureTimer=setTimeout(()=>{saveLocal();saveGame(r);saveMain()},700);return}
  if(t.dataset.rule){const v=parseInt(t.value,10);if(!isNaN(v)){S.rules[t.dataset.rule]=v;saveMain()}return}
  if(!M)return;
