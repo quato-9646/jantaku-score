@@ -300,7 +300,7 @@ const DEFAULT_RULES={gameLength:'hanchan',westIn:true,tobi:true,agariYame:true,
  start4:25000,return4:30000,umaBig:20,umaSmall:10,honba4:300,noten4:3000,
  start3:35000,return3:40000,uma3:20,honba3:1000,noten3:2000,tsumoson:true,
  kiriage:true,doubleRon:'multi',kyotakuToTop:true,rounding:'gosha',chipPoints:2000,
- yakitori:false,yakitoriPt:10,tobiPt:0,rate:0,voiceStrict:true};
+ yakitori:false,yakitoriPt:10,tobiPt:0,rate:0,voiceStrict:true,tieRule:'seat'};
 
 let S={players:[],rules:{...DEFAULT_RULES},games:[],current:null,updated:0};
 let view='menu',tab='play',dataSub='me',dataMode='all',dataPlayer=null,pairBase=null;
@@ -506,6 +506,7 @@ const RULE_FIELDS=[
  {k:'kiriage',l:'切り上げ満貫',d:'4翻30符・3翻60符を満貫として計算',t:'bool'},
  {k:'doubleRon',l:'複数人のロン',t:'seg',o:[['multi','ダブロン'],['atama','頭ハネ']]},
  {k:'kyotakuToTop',l:'終局時の供託はトップへ',t:'bool'},
+ {k:'tieRule',l:'同点のときの順位',d:'起家優先：起家（最初の東家）に近い人が上位。分け合う：同点の人でウマ・オカを均等に分ける',t:'seg',o:[['seat','起家優先'],['split','分け合う']]},
  {k:'rounding',l:'端数の処理',t:'seg',o:[['gosha','五捨六入'],['shisha','四捨五入'],['kiri','切捨'],['none','なし']]},
  {k:'chipPoints',l:'チップ1枚の価値',d:'何点相当か（2000点＝2pt）',t:'num',s:500},
  {k:'yakitori',l:'ヤキトリ',d:'1度も和了できなかった人が罰を支払う',t:'bool'},
@@ -781,11 +782,15 @@ function askFinish(reason){cancelPending();touch();renderTable();openModal('pref
 function trig(a){const b=document.createElement('button');b.dataset.act=a;document.body.appendChild(b);b.click();b.remove()}
 function finishGame(reason){lastAgari=null;cancelPending();
  const g=G(),n=N(),R=g.rules;const P=g.players.map(p=>({...p}));const ret=retOf(R,n);
- const order=rankOrder(P);if(R.kyotakuToTop&&g.kyotaku)P[order[0]].score+=g.kyotaku*1000;
+ const order=rankOrder(P);if(R.kyotakuToTop&&g.kyotaku){const tg=R.tieRule==='split'?order.filter(i=>P[i].score===P[order[0]].score):[order[0]];tg.forEach(i=>P[i].score+=g.kyotaku*1000/tg.length)}
  const uma=n===4?[R.umaBig,R.umaSmall,-R.umaSmall,-R.umaBig]:[R.uma3,0,-R.uma3];
  const res=P.map(p=>({pid:p.pid,name:pname(p.pid),pos:p.pos,score:p.score,chips:p.chips,st:p.st,rank:0,pt:0,chipPt:0,yak:0,tobi:0,total:0}));
- let others=0;order.forEach((i,r)=>{res[i].rank=r+1;if(r>0){const v=(roundK(res[i].score,R.rounding)-ret)/1000+uma[r];res[i].pt=Math.round(v*10)/10;others+=res[i].pt}});
- res[order[0]].pt=Math.round(-others*10)/10;
+ const split=R.tieRule==='split';
+ // 同点グループ（分け合う設定のときだけ。起家優先なら全員が別々の順位）
+ const grp=[];order.forEach((i,r)=>{const last=grp[grp.length-1];if(split&&last&&P[last[0]].score===P[i].score)last.push(i);else grp.push([i])});
+ let others=0,slot=0;const topG=grp[0];
+ grp.forEach((G2,gi)=>{const r0=slot;const u=G2.reduce((a,_,k)=>a+uma[r0+k],0)/G2.length;G2.forEach(i=>{res[i].rank=r0+1;if(gi>0){const v=(roundK(res[i].score,R.rounding)-ret)/1000+u;res[i].pt=Math.round(v*10)/10;others+=res[i].pt}});slot+=G2.length});
+ topG.forEach(i=>{res[i].pt=Math.round(-others/topG.length*10)/10});
  res.forEach(x=>x.chipPt=Math.round(x.chips*R.chipPoints/100)/10);
  if(R.yakitori){const Y=res.filter(x=>!x.st.agari),NY=res.filter(x=>x.st.agari);if(Y.length&&NY.length){Y.forEach(x=>x.yak-=R.yakitoriPt);NY.forEach(x=>x.yak+=R.yakitoriPt*Y.length/NY.length)}}
  if(R.tobiPt&&g.tobiBy&&g.tobiBy.by.length){g.tobiBy.busted.forEach(b=>{const x=res.find(r=>r.pid===b);x.tobi-=R.tobiPt;g.tobiBy.by.forEach(w=>{res.find(r=>r.pid===w).tobi+=R.tobiPt/g.tobiBy.by.length})})}
