@@ -714,7 +714,7 @@ function playClip(k,fallbackSrc){try{const c=ac();if(c.state!=='running')c.resum
  try{const a=new Audio(fallbackSrc);const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 document.addEventListener('pointerdown',()=>{try{ac();if(actx.state!=='running')actx.resume();loadClips()}catch(e){}},true);
 const RPRESET=[[1.0,1.0,'リーチ'],[1.8,1.25,'リーチ！'],[0.6,0.85,'リーチ'],[1.4,0.9,'リ、ーチ'],[0.8,1.4,'リーチッ'],[1.2,0.75,'リーーチ'],[1.95,1.05,'リーチ？'],[0.5,1.1,'リーチ。']];
-function riichiVoice(i){try{const r=Math.random();if(r<0.02){const k=r<0.01?0:1;if(!muted)playClip('r'+k,RV[k]);return}
+function riichiVoice(i){try{const r=Math.random();if(r<0.04){const k=r<0.02?0:1;if(!muted)playClip('r'+k,RV[k]);return}
  const pl=G()&&G().players[i];if(pl){const v=(pl.vi===undefined?i:pl.vi)%4;if(!muted)playClip('d'+v,DV[v]);return}
  const ss=window.speechSynthesis;if(!ss)return;
  // プレイヤーごとに声の高さ・速さ・抑揚（と、使える日本語の声があればその種類）を変える
