@@ -910,6 +910,10 @@ function decodePair(str){const n=+str;if(VALID.ron.has(n)||VALID.all.has(n))retu
  if(str.length===4)tries.push([+str.slice(0,2)*100,+str.slice(2)*100]);
  for(let k=3;k<=str.length-3;k++)tries.push([+str.slice(0,k),+str.slice(k)]);
  for(const [a,b] of tries)if(VALID.pair.has(a+'-'+b))return {ko:a,oya:b};return null}
+function countSeq(str){const toks=String(str).match(/\d+/g)||[];
+ if(toks.length>=2){for(let i=1;i<toks.length;i++)if(+toks[i]!==+toks[i-1]+1)return null;return +toks[toks.length-1]}
+ if(toks.length===1){const d=toks[0];if(d.length>=2&&d.length<=10){for(let i=1;i<d.length;i++)if(+d[i]!==+d[i-1]+1)return null;return +d[d.length-1]}}
+ return null}
 function parseUtter(raw,strict){
  let t=normText(raw);const len=t.replace(/\s/g,'').length;
  if(/リーチ|りーち|リイチ|りいち|立直|リーチー/.test(t)&&!/\d/.test(t)){if(!strict||len<=10)return {kind:'riichi'};return null}
@@ -918,7 +922,12 @@ function parseUtter(raw,strict){
  let slang=false;for(const [re,v,short] of SLANG){re.lastIndex=0;if(!re.test(t))continue;re.lastIndex=0;if(short&&strict){re.lastIndex=0;const mm=t.match(re);if(len>(mm?mm[0].length:0)+3)continue}re.lastIndex=0;slang=true;t=t.replace(re,' '+v+' ')}
  // 「3本5本」「13本」= 300・500、1300（本場は除く）
  t=t.replace(/(\d{1,2})\s*本(?!場)/g,(m,n)=>{const v=+n*100;if(v>=100&&v<=3900){slang=true;return ' '+v+' '}return m});
- const onlyNum=/^[\d\s]+$/.test(t.trim());let chips=null,chipsAll=false;const cm=t.match(/(\d+)\s*枚\s*(オール|おーる)?/);if(cm){chips=+cm[1];chipsAll=!!cm[2];t=t.replace(cm[0],' ')}
+ const onlyNum=/^[\d\s]+$/.test(t.trim());let chips=null,chipsAll=false;
+ // 枚数を数え上げたとき（「1,2,3,4枚」「1234枚」）は最後の数を枚数にする
+ const cm2=t.match(/((?:\d+\s+)*\d+)\s*枚\s*(オール|おーる)?/);const sq=cm2?countSeq(cm2[1]):null;
+ if(cm2&&sq!==null){chips=sq;chipsAll=!!cm2[2];t=t.replace(cm2[0],' ')}
+ else{const cm=t.match(/(\d+)\s*枚\s*(オール|おーる)?/);if(cm){chips=+cm[1];chipsAll=!!cm[2];t=t.replace(cm[0],' ')}}
+ if(chips===null&&onlyNum){const q=countSeq(t);if(q!==null&&q<=60){chips=q;t=' '}}
  const noChip=/チップ\s*(?:なし|無し|ゼロ|0)|ノーチップ|チップ無|なしなし|(?:^|\s)なし(?:\s|$)|ゼロ枚|0枚/.test(t);if(noChip&&chips===null)chips=0;
  const hasRon=/ロン|ろん|論/.test(t),hasTsumo=/ツモ|つも|自摸|積も/.test(t),hasAll=/オール|おーる/.test(t),hasTen=/点/.test(t),hasChipWord=/チップ|ちっぷ/.test(t);
  // 「千」が「歳」になる誤認識：「2004歳」→2000-4000、「3006歳」→3000-6000、「2000 4歳」→2000 4000
