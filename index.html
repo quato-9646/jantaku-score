@@ -157,7 +157,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 @keyframes rflash{0%{background:rgba(230,164,23,.9)}35%{background:rgba(230,164,23,.35)}100%{background:rgba(230,164,23,0)}}
 @keyframes rtext{0%{transform:scale(2.6);opacity:0}22%{transform:scale(1);opacity:1}78%{opacity:1}100%{transform:scale(1.04);opacity:0}}
 @keyframes rstick{to{width:62%}}
-.ctr{position:absolute;inset:0;background:var(--center);border-radius:14px;display:flex;flex-direction:column;align-items:center;padding:10px 7px;gap:8px;overflow:hidden}
+.ctr{position:absolute;inset:0;background:var(--center);border-radius:14px;display:flex;flex-direction:column;align-items:center;padding:10px 7px;gap:8px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .round{text-align:center}
 .round b{display:block;font-size:30px;font-weight:900;line-height:1.1;letter-spacing:.06em}
 .round span{font-size:12px;opacity:.85;white-space:nowrap}
@@ -168,6 +168,9 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .mic button.on{background:var(--red);border-color:#ff8b8f;box-shadow:0 0 0 5px rgba(200,50,58,.35)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,50,58,.5)}50%{box-shadow:0 0 0 10px rgba(200,50,58,0)}}
 .heard{font-size:12px;opacity:.65;min-height:36px;text-align:center;line-height:1.5;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.xacts{position:absolute;inset:0;display:grid;gap:6px;z-index:3}.c-left .xacts,.c-right .xacts{grid-template-columns:1fr;grid-auto-rows:1fr}.c-top .xacts,.c-bottom .xacts{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+.xacts button{border-radius:9px;background:#1f2a25;font-weight:700;font-size:15px;color:#f4f7f2;white-space:nowrap;padding:0 2px}.xacts button:disabled{opacity:.35}.xacts button.ron{background:#b52b33}.xacts button.tsumo{background:#1f6fb8}.xacts button.sm{font-size:14px;background:transparent;border:1.5px solid #34413b}
+.ctr>*{flex-shrink:0}
 .acts{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .acts button.wide{grid-column:span 2}
 .csum{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
@@ -177,7 +180,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .pend{width:100%;background:#2a2410;border:1.5px solid var(--amber);border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.3}
 .pend small{font-size:11px;font-weight:700;color:#ffd77a}.pend b{font-size:22px;color:#fff}
 .pbtn{display:flex;gap:4px;width:100%;margin-top:3px}.pbtn button{flex:1;padding:6px 0;border-radius:6px;background:var(--amber);color:#1b1300;font-weight:900;font-size:12px}.pbtn button+button{background:transparent;border:1px solid #6b5a2a;color:#ffd77a}
-.lab2{width:100%;border:1.5px solid #34413b;border-radius:10px;padding:6px 4px;text-align:center;line-height:1.3}
+.lab2{flex:none;width:100%;border:1.5px solid #34413b;border-radius:10px;padding:6px 4px;text-align:center;line-height:1.3}
 .lab2 small{font-size:11px;font-weight:700;opacity:.85}
 .lrow{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:3px}
 .lrow button{width:34px;height:32px;border-radius:7px;background:#26302b;font-size:18px;font-weight:900;color:#fff}.lrow b{font-size:24px;min-width:30px}
@@ -671,7 +674,8 @@ addEventListener('resize',layoutTable);
 function renderTable(){
  const g=G();if(!g)return show('menu');const n=N();
  POS.forEach(pos=>{const pin=document.querySelector('.c-'+pos+' .pin');const i=g.players.findIndex(p=>p.pos===pos);
-  if(i<0){pin.innerHTML='<div class="pl empty">空席</div>';return}
+  if(i<0){pin.innerHTML='';const cell=pin.parentNode;let x=cell.querySelector('.xacts');if(!x){x=document.createElement('div');x.className='xacts';cell.appendChild(x)}x.innerHTML=actsInner();return}
+  {const x=pin.parentNode.querySelector('.xacts');if(x)x.remove()}
   const p=g.players[i];const oya=i===g.dealer;let diff='';
   if(diffBase!==null&&diffBase!==i){const d=p.score-g.players[diffBase].score;diff=`<span class="diff">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span>`}
   const side=false;pin.innerHTML=`<div class="pl${side?' side':''}${oya?' oya':''}${p.riichi?' reach':''}${diffBase===i?' base':''}"><span class="stick"></span><div class="wd">${windOf(i)}</div><div class="main" data-act="diff" data-i="${i}"><div class="nmrow"><span class="nm">${esc(pname(p.pid))}</span>${diffBase===i?'<span class="diff">点差の基準</span>':diff}</div><div class="sc num">${fmt(p.score)}</div></div><div class="cc" aria-label="チップ枚数"><small>チップ</small><b>${p.chips>0?'+':''}${p.chips}</b></div><button class="rb" data-act="riichi" data-i="${i}">${p.riichi?'リーチ中':'リーチ'}</button><div class="sub">${[-10,-5,-1,1,5,10].map(d=>`<button class="${d<0?'m':'p'}" data-act="chip" data-i="${i}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div></div>`;
@@ -687,9 +691,10 @@ function renderTable(){
  <div class="csum ${csum===0?'ok':'ng'}">チップ合計 <b class="num">${csum>0?'+':''}${csum}</b>${csum===0?' ✓':' ずれ'}</div>
  <div class="mic"><button class="${mic.on?'on':''}" data-act="mic" aria-label="音声認識"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="ml">${mic.label}</div>${mid}</div>
  ${la}
- <div class="acts"><button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo"${G().hist.length?'':' disabled'}>↶戻す</button><button class="sm" data-act="redo"${(G().redo||[]).length?'':' disabled'}>↷進む</button><button class="sm" data-act="open-edit">修正</button><button class="sm" data-act="tmenu">終了・他</button></div>`;
+ ${n===4?`<div class="acts">${actsInner()}</div>`:''}`;
 }
 
+function actsInner(){return `<button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo"${G().hist.length?'':' disabled'}>↶戻す</button><button class="sm" data-act="redo"${(G().redo||[]).length?'':' disabled'}>↷進む</button><button class="sm" data-act="open-edit">修正</button><button class="sm" data-act="tmenu">終了・他</button>`}
 /* ---------- 操作：リーチ・和了・流局 ---------- */
 function toggleRiichi(i,fromVoice){
  const g=G();const p=g.players[i];snapshot();
