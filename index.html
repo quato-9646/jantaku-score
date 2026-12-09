@@ -168,7 +168,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .mic button.on{background:var(--red);border-color:#ff8b8f;box-shadow:0 0 0 5px rgba(200,50,58,.35)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,50,58,.5)}50%{box-shadow:0 0 0 10px rgba(200,50,58,0)}}
 .heard{font-size:12px;opacity:.65;min-height:36px;text-align:center;line-height:1.5;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.xacts{position:absolute;inset:0;display:grid;gap:6px;z-index:3}.c-left .xacts,.c-right .xacts{grid-template-columns:1fr;grid-auto-rows:1fr}.c-top .xacts,.c-bottom .xacts{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+.xacts{position:absolute;inset:0;display:grid;gap:6px;z-index:3}.c-left .xacts,.c-right .xacts{grid-template-columns:1fr;grid-auto-rows:1fr}.c-top .xacts,.c-bottom .xacts{grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr}
 .xacts button{border-radius:9px;background:#1f2a25;font-weight:700;font-size:15px;color:#f4f7f2;white-space:nowrap;padding:0 2px}.xacts button:disabled{opacity:.35}.xacts button.ron{background:#b52b33}.xacts button.tsumo{background:#1f6fb8}.xacts button.sm{font-size:14px;background:transparent;border:1.5px solid #34413b}
 .ctr>*{flex-shrink:0}
 .acts{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -429,9 +429,15 @@ const windOf=i=>WINDS[(i-G().dealer+N())%N()];
 const newSt=()=>({hands:0,agari:0,agariPts:0,tsumo:0,houju:0,houjuPts:0,riichi:0,riichiAgari:0,ryu:0,tenpai:0,maxAgari:0});
 function roundLabel(g){const n=g.players.length;return WINDS[g.wind]+(g.dealer+1)+'局'}
 function cloneG(g){const h=g.hist,r=g.redo;g.hist=g.redo=undefined;let c;try{c=JSON.parse(JSON.stringify(g))}finally{g.hist=h;g.redo=r}delete c.hist;delete c.redo;return c}
-function snapshot(){const g=G();g.hist.push(cloneG(g));if(g.hist.length>30)g.hist.shift();g.redo=[]}
+function snapshot(){const g=G();if(!g.lsc){g.lsc=g.players.map(p=>p.score);g.lch=g.players.map(p=>p.chips);g.mvLog=g.log.length}g.hist.push(cloneG(g));if(g.hist.length>30)g.hist.shift();g.redo=[]}
 function logLine(s){const g=G();g.log.push(roundLabel(g)+' '+g.honba+'本場　'+s)}
-function touch(){G().t=Date.now();saveCurrent()}
+function noteMoves(){const g=G();if(!g||!g.lsc)return;const sc=g.players.map(p=>p.score),ch=g.players.map(p=>p.chips);
+ const ds=sc.map((v,i)=>v-g.lsc[i]),dc=ch.map((v,i)=>v-g.lch[i]);
+ if(ds.some(x=>x)||dc.some(x=>x)){const note=g.log.length>g.mvLog?g.log.slice(g.mvLog).join(' ／ '):'';const mv=g.mv=g.mv||[];const pv=mv[mv.length-1];const now=Date.now();
+  if(!note&&pv&&!pv.n&&now-pv.t<6000){pv.d=pv.d.map((v,i)=>v+ds[i]);pv.c=pv.c.map((v,i)=>v+dc[i]);pv.s=sc.slice();pv.t=now}
+  else mv.push({n:note,t:now,d:ds,c:dc,s:sc.slice()});if(mv.length>400)mv.shift()}
+ g.lsc=sc;g.lch=ch;g.mvLog=g.log.length}
+function touch(){noteMoves();G().t=Date.now();saveCurrent()}
 
 /* ---------- 画面切り替え ---------- */
 function show(v){view=v;$('#menu').hidden=v!=='menu';$('#setup').hidden=v!=='setup';$('#table').hidden=v!=='table';render();if(v==='table'){layoutTable();keepAwake()}}
@@ -573,9 +579,10 @@ const ureTxt=(v,suffix=true)=>v===null?'—':`<span class="${cls(v)}">${v>0?'+':
 const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
 const avg=(a,b,d=0)=>b?(a/b).toFixed(d):'—';
 function menuData(){
- const segs=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center"><div class="seg">${[['me','自分'],['solo','個人'],['pair','相性'],['hist','履歴']].map(([v,l])=>`<button class="${dataSub===v?'on':''}" data-act="dsub" data-v="${v}">${l}</button>`).join('')}</div><div class="seg">${[['all','全て'],['4','4人'],['3','3人']].map(([v,l])=>`<button class="${dataMode===v?'on':''}" data-act="dmode" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+ const segs=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center"><div class="seg">${[['me','自分'],['solo','個人'],['pair','相性'],['day','日別'],['hist','履歴']].map(([v,l])=>`<button class="${dataSub===v?'on':''}" data-act="dsub" data-v="${v}">${l}</button>`).join('')}</div><div class="seg">${[['all','全て'],['4','4人'],['3','3人']].map(([v,l])=>`<button class="${dataMode===v?'on':''}" data-act="dmode" data-v="${v}">${l}</button>`).join('')}</div></div>`;
  if(!S.games.length)return segs+'<div class="empty" style="margin-top:12px">対局を終えると、ここに収支や成績が貯まっていきます。</div>';
  if(dataSub==='me')return segs+meView();
+ if(dataSub==='day')return segs+dayView();
  if(dataSub==='hist'){const gs=gamesFor(dataMode).slice().reverse();return segs+`<section class="sec"><h2>対局履歴（${gs.length}件）</h2>${gs.map(gameRow).join('')||'<div class="empty">該当なし</div>'}</section>`}
  if(dataSub==='pair')return segs+pairView();
  if(dataPlayer)return segs+soloDetail(dataPlayer);
@@ -607,9 +614,44 @@ function soloDetail(pid,noBack){
  if(S.rules.rate)M_.push(['換算',fmt(s.pt*S.rules.rate)]);
  return `${noBack?'':'<button class="back" data-act="dplayer" data-id="">‹ 一覧へ</button>'}<h2 style="font-size:24px;font-weight:900;margin-top:${noBack?16:0}px">${esc(nameFromGames(pid))}</h2>
  <section class="sec"><h2>順位分布</h2><div class="bar">${s.ranks.slice(0,modeN).map((c,i)=>c?`<span style="flex:${c};background:${cols[i===modeN-1?3:i]}">${c}</span>`:'').join('')}</div><div class="legend">${s.ranks.slice(0,modeN).map((c,i)=>`<span><i style="background:${cols[i===modeN-1?3:i]}"></i>${i+1}位 ${(c/tot*100).toFixed(0)}%</span>`).join('')}</div></section>
- <section class="sec"><h2>収支の推移</h2>${trendSvg(s.trend)}</section>
+ ${trendSection(pid)}${daySolo(pid)}
  <section class="sec"><h2>成績</h2><div class="metrics">${M_.map(([k,v])=>`<div><small>${k}</small><b class="num">${v}</b></div>`).join('')}</div><p class="note">和了率・放銃率・リーチ率は局数あたり。副露は自動で判定できないため集計していません。</p></section>`;
 }
+
+/* ---------- 日別収支・推移グラフ（日付は午前8時で切り替え） ---------- */
+let trendRange='all';
+const DAYSHIFT=8*3600e3,WD=['日','月','火','水','木','金','土'];
+function dayInfo(t){const d=new Date(t-DAYSHIFT);return {key:d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),label:(d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）',full:d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()}}
+const gSorted=mode=>gamesFor(mode).slice().sort((a,b)=>a.date-b.date);
+function dayView(){
+ const gs=gSorted(dataMode);if(!gs.length)return '<div class="empty">データがありません</div>';
+ const ids=[...new Set(gs.flatMap(g=>g.players.map(p=>p.pid)))];const days=new Map();
+ gs.forEach(g=>{const di=dayInfo(g.date);let d=days.get(di.key);if(!d){d={di,n:0,pt:{}};days.set(di.key,d)}d.n++;g.players.forEach(p=>d.pt[p.pid]=(d.pt[p.pid]||0)+p.total)});
+ const rows=[...days.values()].reverse();const tot={};rows.forEach(d=>ids.forEach(i=>{if(d.pt[i]!==undefined)tot[i]=(tot[i]||0)+d.pt[i]}));
+ const cell=v=>v===undefined?'<td class="num">—</td>':`<td class="num ${cls(v)}">${sgn(v)}</td>`;
+ return `<section class="sec"><h2>日別収支（pt）</h2><div style="overflow-x:auto"><table class="dt"><thead><tr><th>日付</th><th>半荘</th>${ids.map(i=>`<th>${esc(nameFromGames(i))}</th>`).join('')}</tr></thead><tbody><tr><td><b>総合</b></td><td class="num">${gs.length}</td>${ids.map(i=>cell(tot[i])).join('')}</tr>${rows.map(d=>`<tr><td>${d.di.label}</td><td class="num">${d.n}</td>${ids.map(i=>cell(d.pt[i])).join('')}</tr>`).join('')}</tbody></table></div><p class="note">日付は午前8時に切り替わります（朝8時までの対局は前日分）。半荘が始まった時刻で日にちを決めています。</p></section>`}
+function daySolo(pid){
+ const gs=gSorted(dataMode).filter(g=>g.players.some(p=>p.pid===pid));if(!gs.length)return '';
+ const days=new Map();let cum=0;
+ gs.forEach(g=>{const p=g.players.find(x=>x.pid===pid);cum+=p.total;const di=dayInfo(g.date);let d=days.get(di.key);if(!d){d={di,n:0,pt:0,ranks:[]};days.set(di.key,d)}d.n++;d.pt+=p.total;d.ranks.push(p.rank);d.cum=cum});
+ const rows=[...days.values()].reverse();
+ return `<section class="sec"><h2>日別収支</h2><div style="overflow-x:auto"><table class="dt"><thead><tr><th>日付</th><th>半荘</th><th>収支pt</th><th>順位</th><th>累計</th></tr></thead><tbody>${rows.map(d=>`<tr><td>${d.di.label}</td><td class="num">${d.n}</td><td class="num ${cls(d.pt)}">${sgn(d.pt)}</td><td class="num">${d.ranks.join('-')}</td><td class="num ${cls(d.cum)}">${sgn(d.cum)}</td></tr>`).join('')}</tbody></table></div></section>`}
+const TR_OPTS=[['1m','直近1ヶ月',30],['3m','3ヶ月',91],['6m','半年',182],['1y','1年',365],['all','全期間',0]];
+function trendSection(pid){
+ const gs=gSorted(dataMode).filter(g=>g.players.some(p=>p.pid===pid));
+ const seg=`<div class="seg" style="margin-top:8px;flex-wrap:wrap">${TR_OPTS.map(([v,l])=>`<button class="${trendRange===v?'on':''}" data-act="trange" data-v="${v}">${l}</button>`).join('')}</div>`;
+ if(gs.length<2)return `<section class="sec"><h2>収支の推移</h2><div class="empty">2戦以上で表示します</div></section>`;
+ const days=(TR_OPTS.find(o=>o[0]===trendRange)||[])[2]||0;const cut=days?Date.now()-days*86400e3:0;
+ let cum=0;const pts=[];let base=0,started=false;
+ gs.forEach(g=>{const p=g.players.find(x=>x.pid===pid);cum+=p.total;if(g.date>=cut){if(!started){base=cum-p.total;started=true}pts.push({v:cum,t:g.date})}});
+ if(pts.length<1)return `<section class="sec"><h2>収支の推移</h2>${seg}<div class="empty">この期間の対局はありません</div></section>`;
+ const W=340,H=170,PL=44,PR=10,PT=12,PB=24;const vals=[base,...pts.map(q=>q.v)];const mn=Math.min(0,...vals),mx=Math.max(0,...vals),rg=(mx-mn)||1;
+ const x=i=>PL+i*(W-PL-PR)/Math.max(1,vals.length-1),y=v=>PT+(mx-v)*(H-PT-PB)/rg;
+ const d=vals.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');const last=vals[vals.length-1],col=last>=base?'var(--blue)':'var(--red)';
+ const md=t=>{const q=new Date(t);return (q.getMonth()+1)+'/'+q.getDate()};
+ const dots=vals.length<=41?vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${col}"/>`).join(''):`<circle cx="${x(vals.length-1)}" cy="${y(last)}" r="4" fill="${col}"/>`;
+ const t0=md(pts[0].t),t1=md(pts[pts.length-1].t);
+ return `<section class="sec"><h2>収支の推移（半荘ごと）</h2>${seg}<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:8px" role="img" aria-label="半荘ごとの累計収支の推移"><line x1="${PL}" x2="${W-PR}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>${dots}<text x="${PL-4}" y="${y(mx)+4}" text-anchor="end" font-size="10" fill="var(--sub)">${sgn(mx,0)}</text>${mn<0?`<text x="${PL-4}" y="${y(mn)+3}" text-anchor="end" font-size="10" fill="var(--sub)">${sgn(mn,0)}</text>`:''}<text x="${PL}" y="${H-6}" font-size="10" fill="var(--sub)">${t0}</text><text x="${W-PR}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--sub)">${t1}</text><text x="${W-PR}" y="${y(last)-7}" text-anchor="end" font-size="11" font-weight="700" fill="${col}">${sgn(last,0)}</text></svg><p class="note">${pts.length}半荘分${trendRange==='all'?'':'（それ以前の累計収支を含みます）'}。期間を変えると、点の密度が変わります。</p></section>`}
 function trendSvg(arr){
  if(arr.length<2)return '<div class="empty">2戦以上で表示します</div>';
  const W=340,H=150,P=8;const pts=[0,...arr];const mn=Math.min(0,...pts),mx=Math.max(0,...pts);const rg=(mx-mn)||1;
@@ -694,7 +736,7 @@ function renderTable(){
  ${n===4?`<div class="acts">${actsInner()}</div>`:''}`;
 }
 
-function actsInner(){return `<button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo"${G().hist.length?'':' disabled'}>↶戻す</button><button class="sm" data-act="redo"${(G().redo||[]).length?'':' disabled'}>↷進む</button><button class="sm" data-act="open-edit">修正</button><button class="sm" data-act="tmenu">終了・他</button>`}
+function actsInner(){return `<button class="ron" data-act="open-ron">ロン</button><button class="tsumo" data-act="open-tsumo">ツモ</button><button data-act="open-ryu">流局</button><button data-act="open-move">移動</button><button class="sm" data-act="undo"${G().hist.length?'':' disabled'}>↶戻す</button><button class="sm" data-act="redo"${(G().redo||[]).length?'':' disabled'}>↷進む</button><button class="sm" data-act="open-edit">修正</button><button class="sm" data-act="show-log-t">履歴</button><button class="sm" data-act="tmenu">終了・他</button>`}
 /* ---------- 操作：リーチ・和了・流局 ---------- */
 function toggleRiichi(i,fromVoice){
  const g=G();const p=g.players[i];snapshot();
@@ -855,10 +897,16 @@ const PEND_MS=10000;
 function onHeard(t){t=(t||'').trim();if(!t)return;setHeard('「'+t+'」');if(view!=='table'||!G())return;
  const r=parseUtter(t,S.rules.voiceStrict);if(!r)return;
  // 確認画面が開いている間にチップ枚数が聞こえたら、その画面に反映
- if(M&&M.kind==='agari'){if(r.kind==='chips'||(r.kind==='agari'&&r.chipsKnown&&!r.hasPts)){setAgariChips(M,r.chips);M.heard=(M.heard||'')+' / '+t;renderModal()}return}
+ if(M&&M.kind==='agari'){
+  if(r.kind==='agari'&&r.hasPts){const o=M;const m=makeAgari(r,t);m.kind='agari';m.winners=o.winners.slice();m.loser=o.loser;m.active=o.active;if(!r.type){m.type=o.type;m.typeUnknown=o.typeUnknown}
+   if(!r.chipsKnown){m.vchips=o.vchips;m.tchips=o.tchips;m.chips=Object.assign({},o.chips)}else{const c=r.chips;m.vchips=c;m.tchips=c;m.chips={};m.winners.forEach(w=>m.chips[w]=c)}
+   M=m;renderModal();return}
+  if(r.kind==='chips'||(r.kind==='agari'&&r.chipsKnown&&!r.hasPts)){setAgariChips(M,r.chips);M.heard=(M.heard||'')+' / '+t;renderModal()}return}
+ if(M&&M.kind==='move'&&r.kind==='chips'){M.chips=r.chips;M.heard=(M.heard||'')+' / '+t;renderModal();return}
+ if(M&&M.kind==='chipadd'&&r.kind==='chips'){M.chips=r.chips;M.heard=(M.heard||'')+' / '+t;renderModal();return}
  if(M)return;
  const sig=JSON.stringify(r);if(sig===lastSig&&Date.now()-lastSigT<4000)return;lastSig=sig;lastSigT=Date.now();
- if(r.kind==='riichi'){const g=G();if(!g.players.some(p=>!p.riichi))return;openModal('vriichi',{sel:null,heard:t});return}
+ if(r.kind==='riichi')return;
  if(r.kind==='chips'){
   if(pending){pending.r.chips=r.chips;pending.r.chipsKnown=true;pending.heard+=' / '+t;flushPending();return}
   if(lastAgari&&Date.now()-lastAgari.t<25000){openModal('chipadd',{chips:r.chips,heard:t});return}
@@ -892,7 +940,7 @@ const SLANG=[
  ['ごっと[おうー]?','500 1000'],['さん[ぼほぽ]ん\\s*ご[ほぼぽ]ん','300 500'],['ごみ','300 500',true],
  // ロン
  ['にー?よんまるぜっと','24000'],['ぴんぴんろく','11600'],['くんろく','9600'],['はちなな','8700'],
- ['なな\\s*なな|ちっち[いー]?','7700'],['ろくぱー?','6800'],['ろくよん','6400'],['ごっぱー?','5800'],['ご[んー]にー?|ごんにい','5200'],
+ ['なな\\s*なな|しち\\s*しち|なな\\s*しち|しち\\s*なな|ち[っー]ち[いー]?|ちっちっ?ち?','7700'],['(?<!\\d)77(?!\\d)','7700'],['ろくぱー?','6800'],['ろくよん','6400'],['ごっぱー?','5800'],['ご[んー]にー?|ごんにい','5200'],
  ['よんぱー?','4800'],['よんごー?','4500'],['ざんく|ざんくう|ざんきゅ[うー]?|ざんぐ|さんく(?!す)|ざんぎゅ|さんきゅ[うー]|惨苦|残苦|三苦|3苦|ザン苦','3900'],['さんきゅー|サンキュー','3900',true],['ざんにー?','3200'],
  ['にっく|にっきゅ[うー]?','2900'],['肉','2900',true],['に[んー]ろく','2600'],['にー?よん(?!まる)','2400'],['にーさん','2300'],['兄さん','2300',true],
  ['いんぱ[ちー]','18000'],['じゅ[うー]?ろっ?[ぽほ]ん|じゅ[うー]?ろく','1600'],['いちろく','1600'],['じゅ[うー]?さん[ぼほぽ]ん|じゅ[うー]さん(?!ぜん)','1300'],['(?:いち|せん)さん(?!ぜん)','1300'],
@@ -909,12 +957,12 @@ const KANA_NUM=/(?:(?:きゅう|いち|いっ|にい|に|さん|よん|ご|ろ�
 function kanaNum(s){return s.replace(KANA_NUM,m=>{let out='';const re=/(きゅう|いち|いっ|にい|に|さん|よん|ご|ろく|ろっ|なな|はち|はっ)?(せん|ぜん|ひゃく|びゃく|ぴゃく)/g;let x;while((x=re.exec(m)))out+=(x[1]?KD[x[1]]:'')+KU[x[2]];return out})}
 // 「漫画」「ザク」は普段の会話にも出る言葉なので、ほかにほぼ何も言っていない（ロン・ツモ・枚数・オールだけ）ときだけ満貫・ザンクとして扱う
 function looseFix(s){const rest=w=>s.replace(w,'').replace(/ロン|ろん|ツモ|つも|オール|おーる|です|ですね|だよ|だね|でーす|で|えーっと|えーと|えっと|あのー?|あー|はい|じゃ|ね|よ|を|の|(?:いち|に|さん|よん|ご|ろく|なな|はち|きゅう|じゅう|ひと|ふた|み|よ)(?:まい|つ)|\d+\s*(?:枚|まい)|[\s、。,.!?]/gi,'');
- if(/漫画|満画/.test(s)&&rest(/漫画|満画/g).length<=2)s=s.replace(/漫画|満画/g,'満貫');
+ const MG=/漫画|満画|湾岸|ワンガン|わんがん|万貫|満館|満官|万官|万感|満感|満缶|萬貫|万管|満管|万巻|満巻|マンカン|まんかん/g;if(MG.test(s)){MG.lastIndex=0;if(rest(MG).length<=2){MG.lastIndex=0;s=s.replace(MG,'満貫')}}
  if(/ざく|ザク/.test(s)&&!/ザク[とのはをがに]/.test(s)&&rest(/ざく|ザク/g).length<=2)s=s.replace(/ざく|ザク/g,'ザンク');
  return s}
 const KCHIP={'いち':1,'に':2,'にー':2,'さん':3,'よん':4,'し':4,'ご':5,'ごー':5,'ろく':6,'なな':7,'しち':7,'はち':8,'きゅう':9,'きゅー':9,'く':9,'じゅう':10,'じゅー':10,'ぜろ':0,'れい':0,'いっ':1};
 function kanaChips(s){return s.replace(/(いち|にー|に|さん|よん|し|ごー|ご|ろく|なな|しち|はち|きゅう|きゅー|く|じゅう|じゅー|ぜろ|れい)\s*(?:まい|マイ)/g,(m,k)=>' '+KCHIP[k]+'枚 ').replace(/(イチ|ニ|サン|ヨン|ゴ|ロク|ナナ|ハチ|キュウ|ジュウ|ゼロ)\s*(?:まい|マイ)/g,(m,k)=>' '+({'イチ':1,'ニ':2,'サン':3,'ヨン':4,'ゴ':5,'ロク':6,'ナナ':7,'ハチ':8,'キュウ':9,'ジュウ':10,'ゼロ':0})[k]+'枚 ')}
-function normText(s){s=kanaChips(looseFix(s.normalize('NFKC'))).replace(/(\d),(?=\d{3})/g,'$1').replace(/[、。,.!?「」・]/g,' ');
+function normText(s){s=kanaChips(looseFix(s.normalize('NFKC').replace(/[―‐ｰ－~〜～]/g,'ー'))).replace(/(\d),(?=\d{3})/g,'$1').replace(/[、。,.!?「」・]/g,' ');
  s=kanaNum(s).replace(/([千百])(?=[一二三四五六七八九]?千)/g,'$1 ');
  s=s.replace(/[\d〇零一二三四五六七八九十百千万]+/g,m=>/^\d+$/.test(m)?m:/[〇零一二三四五六七八九十百千]/.test(m)||/\d万/.test(m)?String(kanNum(m)):m);
  s=s.replace(/(\d|枚)\s*(?:オール|おーる|おうる|オウル|おーる|おる|オル|をる|ほーる|ホール|all|ALL|All)/g,'$1オール');
@@ -979,9 +1027,10 @@ function picker(name,sel,opt={}){const g=G();const cell=pos=>{const i=g.players.
 function calcSel(key){return `<select data-calc="${key}" data-part="han">${HAN_OPTS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><select data-calc="${key}" data-part="fu">${FU_OPTS.map(f=>`<option value="${f}" ${f===30?'selected':''}>${f}符</option>`).join('')}</select>`}
 function stepper5(key,val){return `<div class="stepper"><button data-act="mstep" data-k="${key}" data-s="-5" style="width:40px;font-size:14px">−5</button><button data-act="mstep" data-k="${key}" data-s="-1">−</button><input class="num" style="width:48px;text-align:center" inputmode="numeric" data-m="${key}" value="${val}"><button data-act="mstep" data-k="${key}" data-s="1">＋</button><button data-act="mstep" data-k="${key}" data-s="5" style="width:40px;font-size:14px">+5</button></div>`}
 function stepper(key,val){return `<div class="stepper"><button data-act="mstep" data-k="${key}" data-s="-1">−</button><input class="num" style="width:54px;text-align:center" inputmode="numeric" data-m="${key}" value="${val}"><button data-act="mstep" data-k="${key}" data-s="1">＋</button></div>`}
-function openAgari(r,heard){
+function openAgari(r,heard){const m=makeAgari(r,heard);openModal('agari',m)}
+function makeAgari(r,heard){
  const m={type:r.type||'ron',winners:[],loser:null,pts:{},chips:{},sel:{},active:null,tsel:null,vko:r.ko||0,voya:r.oya||0,vall:r.all||0,ko:'',oya:'',all:'',tchips:r.chips||0,level:r.level||null,vpts:r.pts||null,vchips:r.chips||0,heard:heard||null,typeUnknown:!r.type&&!!heard};
- openModal('agari',m);
+ return m;
 }
 function headline(m){const c=m.type==='tsumo'?m.tchips:m.vchips;let p='';
  if(m.level)p=LEVEL_J[m.level];else if(m.vall)p=fmt(m.vall)+'オール';else if(m.vko)p=fmt(m.vko)+'-'+fmt(m.voya);else if(m.type==='tsumo'){p=''}else p=m.vpts?fmt(m.vpts)+'点':'';
@@ -1011,6 +1060,7 @@ function prepAgari(m){const g=G(),kiri=g.rules.kiriage;
   if(!m.tsel){if(m.level)m.tsel={lv:m.level};else if(isO&&m.vall)m.tsel=findSel('tsumo',true,{all:m.vall},kiri);else if(!isO&&m.vko)m.tsel=findSel('tsumo',false,{ko:m.vko,oya:m.voya},kiri)}
   if(m.tsel){const v=selVal('tsumo',isO,m.tsel,kiri);m.all=v.all||'';m.ko=v.ko||'';m.oya=v.oya||''}
   else{m.all=isO?(m.vall||''):'';m.ko=isO?'':(m.vko||'');m.oya=isO?'':(m.voya||'')}}}
+const mvHtml=g=>{const mv=g.mv||[];if(!mv.length)return '';const nm=g.players.map(p=>esc(pname(p.pid)));return `<div class="lbl">点数の動き（新しい順）</div><div class="log">${mv.slice().reverse().map(e=>`<div><b>${e.n?esc(e.n):'点数・チップの修正'}</b><br>${e.d.map((v,i)=>v||e.c[i]?`${nm[i]} <span class="${v>0?'pos':v<0?'neg':''}">${v?sgn(v,0):'±0'}</span>${e.c[i]?`<small>（チップ${e.c[i]>0?'+':''}${e.c[i]}）</small>`:''} → ${fmt(e.s[i])}`:'').filter(Boolean).join('<br>')}</div>`).join('')}</div>`};
 const MODALS={
  agari(){const m=M,g=G();prepAgari(m);const isR=m.type==='ron';
   const three=N()===3;const BTN=`<div class="btns"${three?' style="margin-top:10px"':''}><button data-act="close">キャンセル</button><button class="ok" data-act="agari-ok">${m.heard?'はい、登録':'登録'}</button></div>`;
@@ -1066,7 +1116,7 @@ const MODALS={
   <div class="row" data-act="sound-toggle" style="cursor:pointer"><div class="lab">効果音・終了音楽<small>タップ音と、半荘終了時の音楽（今は${muted?'オフ':'オン'}）</small></div>${muted?'オフ':'オン'}</div>
   <div class="row" data-act="ask-discard" style="cursor:pointer"><div class="lab danger">この対局を破棄<small>なかったことにして、データに残しません（2回確認します）</small></div>›</div>
   <div class="btns"><button data-act="close">閉じる</button></div>`},
- log(){const g=G();return `<h3>局の履歴</h3>${trackSvg(g.track,g.players.map(p=>pname(p.pid)),startOf(g.rules,N()))}<div class="lbl">記録</div><div class="log">${g.log.length?g.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join(''):'<div>まだ記録がありません</div>'}</div><div class="btns"><button data-act="tmenu">戻る</button></div>`},
+ log(){const g=G();return `<h3>局の履歴</h3>${trackSvg(g.track,g.players.map(p=>pname(p.pid)),startOf(g.rules,N()))}${mvHtml(g)}<div class="lbl">記録</div><div class="log">${g.log.length?g.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join(''):'<div>まだ記録がありません</div>'}</div><div class="btns">${M.from==='table'?'<button data-act="close">閉じる</button>':'<button data-act="tmenu">戻る</button>'}</div>`},
  confirm(){return `<h3>${M.title}</h3><p class="note">${M.text}</p><div class="btns"><button data-act="close">やめる</button><button class="${M.danger?'ng':'ok'}" data-act="confirm-ok">${M.ok}</button></div>`},
  rename(){return `<h3>名前を変更</h3><div class="row" style="border:0"><input class="text" id="renameIn" value="${esc(M.name)}" maxlength="12" enterkeyhint="done" data-enter="rename"></div><div class="btns"><button data-act="close">やめる</button><button class="ok" data-act="rename-ok">保存</button></div>`},
  voicehelp(){return `<h3>音声認識の使い方</h3><div class="note" style="color:var(--ink)">
@@ -1136,6 +1186,7 @@ document.addEventListener('click',e=>{
   case 'ed-step':{const k=b.dataset.k;const v=(parseInt(edGet(k),10)||0)+(+b.dataset.s);edSet(k,v);const inp=document.querySelector(`[data-ed="${k}"]`);if(inp)inp.value=edGet(k);edSum();break}
   case 'edit-ok':applyEdit();break;
   case 'show-log':openModal('log',{});break;
+  case 'show-log-t':openModal('log',{from:'table'});break;
   case 'voice-help':openModal('voicehelp',{});break;
   case 'suspend':closeModal();show('menu');break;
   case 'ask-finish':openModal('confirm',{title:'対局を終了して精算しますか？',text:'現在の持ち点で順位・ウマ・オカ・チップを計算し、記録に保存します。',ok:'精算する',then:()=>finishGame('途中終了')});break;
@@ -1172,6 +1223,7 @@ document.addEventListener('click',e=>{
   case 'del-player':{const p=S.players.find(x=>x.id===b.dataset.id);if(S.current&&S.current.players.some(q=>q.pid===p.id)){toast('対局中のプレイヤーは削除できません');break}openModal('confirm',{title:esc(p.name)+' を削除しますか？',text:'過去の対局記録は残ります。',ok:'削除',danger:true,then:()=>{S.players=S.players.filter(x=>x.id!==p.id);saveMain();renderMenu()}});break}
   case 'dsub':dataSub=b.dataset.v;dataPlayer=null;renderMenu();break;
   case 'dmode':dataMode=b.dataset.v;renderMenu();break;
+  case 'trange':trendRange=b.dataset.v;renderMenu();break;
   case 'dplayer':dataPlayer=b.dataset.id||null;renderMenu();scrollTo(0,0);break;
   case 'pbase':pairBase=b.dataset.id;renderMenu();break;
   case 'show-result':{const r=S.games.find(x=>x.id===b.dataset.id);if(r)openModal('result',{rec:r});break}
