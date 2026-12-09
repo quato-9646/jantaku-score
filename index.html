@@ -151,7 +151,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .pl.reach .stick{display:block}
 .pl.base{border-color:#ffe08a}
 .rfx{position:absolute;inset:-4px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:5;border-radius:14px;animation:rflash 1.3s ease-out forwards;overflow:hidden}
-.rfx b{font-size:58px;font-weight:900;color:#fff;letter-spacing:.25em;padding-left:.25em;text-shadow:0 0 22px #e6a417,0 0 6px #000;animation:rtext 1.3s cubic-bezier(.2,1.5,.4,1) forwards}
+.rfx b{font-size:58px;font-weight:900;color:#fff;letter-spacing:.25em;padding-left:.25em;text-shadow:0 0 8px #000;will-change:transform,opacity;animation:rtext 1.3s cubic-bezier(.2,1.5,.4,1) forwards}
 .rfx i{position:absolute;left:50%;top:10px;width:0;height:10px;background:#fff;border-radius:5px;transform:translateX(-50%);animation:rstick .45s .1s ease-out forwards;box-shadow:0 0 10px #fff}
 .rfx i::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%)}
 @keyframes rflash{0%{background:rgba(230,164,23,.9)}35%{background:rgba(230,164,23,.35)}100%{background:rgba(230,164,23,0)}}
@@ -165,7 +165,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .mic{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
 .mic button{width:56px;height:56px;border-radius:50%;background:#26302b;display:flex;align-items:center;justify-content:center;border:2px solid #3a4741}
 .mic button svg{width:28px;height:28px}
-.mic button.on{background:var(--red);border-color:#ff8b8f;animation:pulse 1.6s infinite}
+.mic button.on{background:var(--red);border-color:#ff8b8f;box-shadow:0 0 0 5px rgba(200,50,58,.35)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,50,58,.5)}50%{box-shadow:0 0 0 10px rgba(200,50,58,0)}}
 .heard{font-size:12px;opacity:.65;min-height:36px;text-align:center;line-height:1.5;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .acts{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -308,12 +308,15 @@ let ureTimer=null,chipSnapT=0,setup=null,M=null,diffBase=null,diffTimer=null,las
 
 /* ---------- 保存（端末＋あなた専用のクラウド領域） ---------- */
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S={...S,...j,rules:{...DEFAULT_RULES,...(j.rules||{})}}}}catch(e){}}
-function saveLocal(){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+let lsT=0;function flushLocal(){if(!lsT)return;clearTimeout(lsT);lsT=0;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function saveLocal(){S.updated=Date.now();if(!lsT)lsT=setTimeout(flushLocal,500)}
+addEventListener('pagehide',flushLocal);addEventListener('beforeunload',flushLocal);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushLocal()});
+function cloudG(g){if(!g)return g;const c=Object.assign({},g);delete c.hist;delete c.redo;return c}
 let db=null,dbUid=null;const chains={};let curTimer=null;
 function dbSet(key,data){if(!db||!dbUid)return;let ref;try{ref=db.collection('data/users/'+dbUid).doc(key)}catch(e){console.warn('db path',e);db=null;return}try{data=JSON.parse(JSON.stringify(data))}catch(e){return}chains[key]=(chains[key]||Promise.resolve()).then(()=>ref.set(data)).catch(e=>{console.warn('db',e);if(e&&e.code==='quota_exceeded')toast('クラウド保存の容量が上限です')})}
 function dbDel(key){if(!db||!dbUid)return;let ref;try{ref=db.collection('data/users/'+dbUid).doc(key)}catch(e){db=null;return}chains[key]=(chains[key]||Promise.resolve()).then(()=>ref.delete()).catch(e=>console.warn(e))}
 function saveMain(){saveLocal();if(S.room){dbSet('main',{players:(S.personal||{}).players||[],rules:S.rules});roomSet('players',{players:S.players})}else dbSet('main',{players:S.players,rules:S.rules})}
-function saveCurrent(){saveLocal();clearTimeout(curTimer);curTimer=setTimeout(()=>{dbSet('current',{g:S.current,t:Date.now()});roomLiveSync()},900)}
+function saveCurrent(){saveLocal();clearTimeout(curTimer);curTimer=setTimeout(()=>{dbSet('current',{g:cloudG(S.current),t:Date.now()});roomLiveSync()},900)}
 function saveGame(rec){saveLocal();if(S.room)roomSet('g_'+rec.id,rec);else dbSet('g_'+rec.id,rec)}
 async function initCloud(){
  const cl=window.claude;if(!cl||!cl.use){roomUnavailable=true;return}
@@ -324,7 +327,7 @@ async function initCloud(){
   const t=setTimeout(()=>{$('#sync').textContent='クラウドに接続できません（端末に保存中）'},10000);
   const snap=await db.collection('data/users/'+id).get();clearTimeout(t);
   const T=S.room?(S.personal=S.personal||{players:[],games:[]}):S;
-  if(snap.empty){dbSet('main',{players:T.players,rules:S.rules});if(S.current)dbSet('current',{g:S.current,t:Date.now()});T.games.forEach(g=>dbSet('g_'+g.id,g))}
+  if(snap.empty){dbSet('main',{players:T.players,rules:S.rules});if(S.current)dbSet('current',{g:cloudG(S.current),t:Date.now()});T.games.forEach(g=>dbSet('g_'+g.id,g))}
   else{
    const ids=new Set();let cur=null;
    snap.docs.forEach(doc=>{const raw=doc.data();if(!raw)return;const v=JSON.parse(JSON.stringify(raw));
@@ -333,7 +336,7 @@ async function initCloud(){
     else if(doc.id.startsWith('g_')){ids.add(v.id);if(!T.games.some(g=>g.id===v.id))T.games.push(v)}});
    T.games.filter(g=>!ids.has(g.id)).forEach(g=>dbSet('g_'+g.id,g));
    T.games.sort((a,b)=>a.date-b.date);
-   if(cur&&cur.g&&(!S.current||cur.t>(S.current.t||0)))S.current=cur.g;else if(cur&&!cur.g&&S.current&&(S.current.t||0)<cur.t)S.current=null;
+   if(cur&&cur.g&&(!S.current||cur.t>(S.current.t||0))){S.current=cur.g;S.current.hist=S.current.hist||[];S.current.redo=S.current.redo||[]}else if(cur&&!cur.g&&S.current&&(S.current.t||0)<cur.t)S.current=null;
    saveLocal();
   }
   $('#sync').textContent=S.room?'部屋 '+fmtCode(S.room.code):'クラウドに保存';
@@ -356,6 +359,7 @@ async function deriveRoom(code){const c=normCode(code);const rid=hex(await crypt
  const base=await crypto.subtle.importKey('raw',te.encode(c),'PBKDF2',false,['deriveKey']);
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:te.encode('mjscore-salt:'+rid),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);return {rid,key,code:c}}
 async function enc(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},roomKey,te.encode(JSON.stringify(obj)));return {iv:b64(iv),ct:b64(ct),t:Date.now()}}
+const roomDecCache=new Map();
 async function dec(d){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(d.iv)},roomKey,unb64(d.ct));return JSON.parse(td.decode(pt))}
 const roomCol=()=>db.collection('rooms/'+roomRid+'/items');
 function roomSet(key,obj){if(!db||!roomKey)return;const k=roomRid,kk=roomKey;roomChains[key]=(roomChains[key]||Promise.resolve()).then(async()=>{if(roomRid!==k)return;const body=await enc(obj);await roomCol().doc(key).set(body)}).catch(e=>{console.warn('room',e);if(e&&(e.code==='invalid_argument'||e.code==='permission-denied'))toast('この部屋に書き込む権限がありません（閲覧のみ）');else if(e&&e.code==='quota_exceeded')toast('保存容量が上限です')})}
@@ -377,7 +381,7 @@ async function roomConnect(code,isNew,copyPersonal){
  roomUnsub=roomCol().onSnapshot(async snap=>{
   clearTimeout(timer);roomStatus='';
   const players=[],games=[];let live=null;
-  for(const doc of snap.docs){const d=doc.data();if(!d||!d.ct)continue;let v;try{v=await dec(d)}catch(e){continue}
+  for(const doc of snap.docs){const d=doc.data();if(!d||!d.ct)continue;let v;const ck=roomDecCache.get(doc.id);if(ck&&ck.ct===d.ct)v=ck.v;else{try{v=await dec(d)}catch(e){continue}roomDecCache.set(doc.id,{ct:d.ct,v})}
    if(doc.id==='players')players.push(...(v.players||[]));else if(doc.id==='live')live=v.g;else if(doc.id.startsWith('g_'))games.push(v)}
   if(roomRid!==r.rid)return;
   if(snap.docs.some(x=>x.id==='players'))S.players=players;
@@ -386,7 +390,7 @@ async function roomConnect(code,isNew,copyPersonal){
   if(view==='menu'&&!M)renderMenu()},
   e=>{clearTimeout(timer);roomStatus='部屋のデータを読めませんでした';renderMenuIf()});
  return true}
-function roomLeave(){if(roomUnsub){roomUnsub();roomUnsub=null}roomKey=null;roomRid=null;roomLive=null;
+function roomLeave(){roomDecCache.clear();if(roomUnsub){roomUnsub();roomUnsub=null}roomKey=null;roomRid=null;roomLive=null;
  if(S.personal){S.players=S.personal.players||[];S.games=S.personal.games||[]}S.personal=null;S.room=null;dataPlayer=null;pairBase=null;saveLocal();$('#sync').textContent=db?'クラウドに保存':'端末に保存';renderMenu()}
 async function roomTryJoin(code,create){
  const c=normCode(code);if(c.length<6){toast('部屋コードは6文字以上にしてください');return}
@@ -421,7 +425,7 @@ const pname=pid=>{const p=S.players.find(x=>x.id===pid);return p?p.name:'(削除
 const windOf=i=>WINDS[(i-G().dealer+N())%N()];
 const newSt=()=>({hands:0,agari:0,agariPts:0,tsumo:0,houju:0,houjuPts:0,riichi:0,riichiAgari:0,ryu:0,tenpai:0,maxAgari:0});
 function roundLabel(g){const n=g.players.length;return WINDS[g.wind]+(g.dealer+1)+'局'}
-function cloneG(g){const c=JSON.parse(JSON.stringify(g));delete c.hist;delete c.redo;return c}
+function cloneG(g){const h=g.hist,r=g.redo;g.hist=g.redo=undefined;let c;try{c=JSON.parse(JSON.stringify(g))}finally{g.hist=h;g.redo=r}delete c.hist;delete c.redo;return c}
 function snapshot(){const g=G();g.hist.push(cloneG(g));if(g.hist.length>30)g.hist.shift();g.redo=[]}
 function logLine(s){const g=G();g.log.push(roundLabel(g)+' '+g.honba+'本場　'+s)}
 function touch(){G().t=Date.now();saveCurrent()}
@@ -709,7 +713,7 @@ let riichiAudio=[null,null];
 const clipBuf={};let clipsLoading=false;
 function ac(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();return actx}
 function loadClips(){if(clipsLoading)return;clipsLoading=true;try{const c=ac();const all={};DV.forEach((u,i)=>all['d'+i]=u);RV.forEach((u,i)=>all['r'+i]=u);all.fin=FINMP3;
- Object.keys(all).forEach(k=>{const b=atob(all[k].split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c.decodeAudioData(u.buffer,buf=>{clipBuf[k]=buf},()=>{})})}catch(e){clipsLoading=false}}
+ const keys=Object.keys(all);const next=()=>{const k=keys.shift();if(!k)return;try{const b=atob(all[k].split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);c.decodeAudioData(u.buffer,buf=>{clipBuf[k]=buf},()=>{})}catch(e){}setTimeout(next,120)};setTimeout(next,600)}catch(e){clipsLoading=false}}
 // iOSは聞き取り中だと効果音が鳴らなくなるため、声（リーチ・終了音楽）を鳴らす間だけ聞き取りを一時停止して、終わったら自動で再開する
 function holdMicFor(ms){if(!IS_IOS||!recOn||recHold)return false;recHold=true;try{rec.stop()}catch(e){}setTimeout(()=>{recHold=false;if(recOn){try{rec.start()}catch(e){}}},ms);return true}
 function playClip(k,fallbackSrc){const b=clipBuf[k];const held=holdMicFor((b?b.duration*1000:1800)+600);if(held)setTimeout(()=>playClipNow(k,fallbackSrc),250);else playClipNow(k,fallbackSrc)}
@@ -834,11 +838,12 @@ function micToggle(){
   try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
    rec=new SR();rec.lang='ja-JP';rec.continuous=true;rec.interimResults=true;
    rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)onHeard(r[0].transcript);else setHeard(r[0].transcript)}};
-   rec.onend=()=>{if(recOn&&!recHold){try{rec.start()}catch(e){}}};
+   rec.onend=()=>{if(!recOn||recHold)return;const now=Date.now();recRs=recRs.filter(t=>now-t<4000);recRs.push(now);const d=recRs.length>4?1500:200;setTimeout(()=>{if(recOn&&!recHold){try{rec.start()}catch(e){}}},d)};
    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recOn=false;toast('この画面ではマイクが使えません');renderTable()}};
    rec.start();recOn=true;renderTable()}catch(e){toast('音声認識を開始できませんでした')}return}
  toast('このブラウザでは音声認識を使えません（Chromeでお試しください）');
 }
+let recRs=[];
 function setHeard(t){heardText=t;const el=$('#heard');if(el)el.textContent=t}
 let lastSig='',lastSigT=0,pending=null,preChips=null;
 const PEND_MS=10000;
