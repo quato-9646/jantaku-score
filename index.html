@@ -143,7 +143,7 @@ input.text{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--line);b
 .pl.side .sub{grid-row:1;grid-column:4;margin:0;max-width:300px}
 .pl.side .rb{grid-column:5}
 .pl .diff{font-family:var(--num);font-size:17px;color:#ffe08a;white-space:nowrap}
-.pl .nm{flex:none}.pl .proj{font-size:11px;font-weight:800;white-space:nowrap;padding:1px 4px;border-radius:5px;background:rgba(0,0,0,.35);color:#cfe9d9}.pl .proj.pos{color:#9ee6bd}.pl .proj.neg{color:#ff9aa0}
+.pl .nm{flex:none}.pl .yaki{width:30px;height:21px;flex:none;align-self:center}.pl .proj{font-size:11px;font-weight:800;white-space:nowrap;padding:1px 4px;border-radius:5px;background:rgba(0,0,0,.35);color:#cfe9d9}.pl .proj.pos{color:#9ee6bd}.pl .proj.neg{color:#ff9aa0}
 .pl .rb{grid-row:1;width:64px;height:40px;border-radius:8px;background:#c8323a;border:2px solid #ff8b8f;font-weight:900;font-size:14px;color:#fff}
 .pl.reach{border-color:var(--amber)}
 .pl.reach .rb{background:var(--amber);border-color:var(--amber);color:#1b1300}
@@ -721,7 +721,7 @@ function renderTable(){
   {const x=pin.parentNode.querySelector('.xacts');if(x)x.remove()}
   const p=g.players[i];const oya=i===g.dealer;let diff='';
   if(diffBase!==null&&diffBase!==i){const d=p.score-g.players[diffBase].score;diff=`<span class="diff">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span>`}
-  const side=false;pin.innerHTML=`<div class="pl${side?' side':''}${oya?' oya':''}${p.riichi?' reach':''}${diffBase===i?' base':''}"><span class="stick"></span><div class="wd">${windOf(i)}</div><div class="main" data-act="diff" data-i="${i}"><div class="nmrow"><span class="nm">${esc(pname(p.pid))}</span>${proj?`<span class="proj ${proj[i].total>0?'pos':proj[i].total<0?'neg':''}">終了${sgn(proj[i].total)}pt</span>`:''}${diffBase===i?'<span class="diff">点差の基準</span>':diff}</div><div class="sc num">${fmt(p.score)}</div></div><div class="cc" aria-label="チップ枚数"><small>チップ</small><b>${p.chips>0?'+':''}${p.chips}</b></div><button class="rb" data-act="riichi" data-i="${i}">${p.riichi?'リーチ中':'リーチ'}</button><div class="sub">${[-10,-5,-1,1,5,10].map(d=>`<button class="${d<0?'m':'p'}" data-act="chip" data-i="${i}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div></div>`;
+  const side=false;pin.innerHTML=`<div class="pl${side?' side':''}${oya?' oya':''}${p.riichi?' reach':''}${diffBase===i?' base':''}"><span class="stick"></span><div class="wd">${windOf(i)}</div><div class="main" data-act="diff" data-i="${i}"><div class="nmrow"><span class="nm">${esc(pname(p.pid))}</span>${p.st&&p.st.agari?'':YAKI}${proj?`<span class="proj ${proj[i].total>0?'pos':proj[i].total<0?'neg':''}">終了${sgn(proj[i].total)}pt</span>`:''}${diffBase===i?'<span class="diff">点差の基準</span>':diff}</div><div class="sc num">${fmt(p.score)}</div></div><div class="cc" aria-label="チップ枚数"><small>チップ</small><b>${p.chips>0?'+':''}${p.chips}</b></div><button class="rb" data-act="riichi" data-i="${i}">${p.riichi?'リーチ中':'リーチ'}</button><div class="sub">${[-10,-5,-1,1,5,10].map(d=>`<button class="${d<0?'m':'p'}" data-act="chip" data-i="${i}" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')}</div></div>`;
  });
  const mic=micState();
  const csum=g.players.reduce((a,p)=>a+p.chips,0);
@@ -853,6 +853,7 @@ function seFinish(){if(muted)return;playClip('fin',FINMP3)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,[data-act],[data-tab]');if(b&&!b.disabled)seTap()},true);
 function askFinish(reason){cancelPending();touch();renderTable();openModal('prefinish',{reason})}
 function trig(a){const b=document.createElement('button');b.dataset.act=a;document.body.appendChild(b);b.click();b.remove()}
+const YAKI='<svg class="yaki" viewBox="0 0 40 28" aria-label="焼き鳥（まだ和了なし）"><rect x=".8" y=".8" width="38.4" height="26.4" rx="4" fill="#f5961e" stroke="#7a3d00" stroke-width="1"/><path d="M3 9 L37 19" stroke="#2a1500" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="20" cy="14" rx="7.5" ry="6" fill="#fcb04a" stroke="#2a1500" stroke-width="1.2"/><circle cx="23.5" cy="9" r="3.4" fill="#fcb04a" stroke="#2a1500" stroke-width="1.2"/><path d="M22 5.8 l-.6-2.4 M24 5.4 l.2-2.6 M26 6.4 l1.4-2" stroke="#2a1500" stroke-width="1.1" stroke-linecap="round"/><circle cx="24.6" cy="8.6" r=".8" fill="#2a1500"/><path d="M16.5 13.5 q-3 1.5-5 .2 q2 3.5 6 2.5" fill="#fcb04a" stroke="#2a1500" stroke-width="1"/><path d="M19 20 v3 M22 20 v3" stroke="#2a1500" stroke-width="1.1" stroke-linecap="round"/><circle cx="31" cy="20" r="2.2" fill="none" stroke="#2a1500" stroke-width="1"/></svg>';
 function calcResult(g){
  const n=g.players.length,R=g.rules;const P=g.players.map(p=>({...p}));const ret=retOf(R,n);
  const order=rankOrder(P);if(R.kyotakuToTop&&g.kyotaku){const tg=R.tieRule==='split'?order.filter(i=>P[i].score===P[order[0]].score):[order[0]];tg.forEach(i=>P[i].score+=g.kyotaku*1000/tg.length)}
