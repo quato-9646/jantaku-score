@@ -969,7 +969,14 @@ function looseFix(s){const rest=w=>s.replace(w,'').replace(/ロン|ろん|ツモ
  if(/ざく|ザク/.test(s)&&!/ザク[とのはをがに]/.test(s)&&rest(/ざく|ザク/g).length<=2)s=s.replace(/ざく|ザク/g,'ザンク');
  return s}
 const KCHIP={'いち':1,'に':2,'にー':2,'さん':3,'よん':4,'し':4,'ご':5,'ごー':5,'ろく':6,'なな':7,'しち':7,'はち':8,'きゅう':9,'きゅー':9,'く':9,'じゅう':10,'じゅー':10,'ぜろ':0,'れい':0,'いっ':1};
-function kanaChips(s){return s.replace(/(いち|にー|に|さん|よん|し|ごー|ご|ろく|なな|しち|はち|きゅう|きゅー|く|じゅう|じゅー|ぜろ|れい)\s*(?:まい|マイ)/g,(m,k)=>' '+KCHIP[k]+'枚 ').replace(/(イチ|ニ|サン|ヨン|ゴ|ロク|ナナ|ハチ|キュウ|ジュウ|ゼロ)\s*(?:まい|マイ)/g,(m,k)=>' '+({'イチ':1,'ニ':2,'サン':3,'ヨン':4,'ゴ':5,'ロク':6,'ナナ':7,'ハチ':8,'キュウ':9,'ジュウ':10,'ゼロ':0})[k]+'枚 ')}
+const KD1={'いち':1,'イチ':1,'にー':2,'に':2,'ニ':2,'さん':3,'サン':3,'よん':4,'ヨン':4,'ご':5,'ゴ':5,'ろく':6,'ロク':6,'なな':7,'ナナ':7,'しち':7,'シチ':7,'はち':8,'ハチ':8,'きゅう':9,'キュウ':9,'く':9};
+const KTEN={'じゅう':1,'じゅー':1,'ジュウ':1,'ジュー':1,'にじゅう':2,'ニジュウ':2,'さんじゅう':3,'サンジュウ':3,'よんじゅう':4,'ヨンジュウ':4,'ごじゅう':5,'ゴジュウ':5};
+const RE_D='(?:いち|イチ|にー|に|ニ|さん|サン|よん|ヨン|ご|ゴ|ろく|ロク|なな|ナナ|しち|シチ|はち|ハチ|きゅう|キュウ|く)';
+function tensChips(s){
+ s=s.replace(/(^|[\s、の])[中重住従獣銃]\s*([\d一二三四五六七八九])\s*枚/g,(m,pre,d)=>pre+' 1'+('一二三四五六七八九'.indexOf(d)>=0?'一二三四五六七八九'.indexOf(d)+1:d)+'枚 ');
+ s=s.replace(new RegExp('(にじゅう|ニジュウ|さんじゅう|サンジュウ|よんじゅう|ヨンジュウ|ごじゅう|ゴジュウ|じゅう|じゅー|ジュウ|ジュー)\\s*('+RE_D+')?\\s*(?:枚|まい|マイ)','g'),(m,t,d)=>' '+(KTEN[t]*10+(d?KD1[d]:0))+'枚 ');
+ return s.replace(new RegExp('(\\d)0\\s*('+RE_D+')\\s*(?:枚|まい|マイ)','g'),(m,t,d)=>' '+(+t*10+KD1[d])+'枚 ')}
+function kanaChips(s){s=tensChips(s);return s.replace(/(いち|にー|に|さん|よん|し|ごー|ご|ろく|なな|しち|はち|きゅう|きゅー|く|じゅう|じゅー|ぜろ|れい)\s*(?:まい|マイ)/g,(m,k)=>' '+KCHIP[k]+'枚 ').replace(/(イチ|ニ|サン|ヨン|ゴ|ロク|ナナ|ハチ|キュウ|ジュウ|ゼロ)\s*(?:まい|マイ)/g,(m,k)=>' '+({'イチ':1,'ニ':2,'サン':3,'ヨン':4,'ゴ':5,'ロク':6,'ナナ':7,'ハチ':8,'キュウ':9,'ジュウ':10,'ゼロ':0})[k]+'枚 ')}
 function normText(s){s=kanaChips(looseFix(s.normalize('NFKC').replace(/[―‐ｰ－~〜～]/g,'ー'))).replace(/(\d),(?=\d{3})/g,'$1').replace(/[、。,.!?「」・]/g,' ');
  s=kanaNum(s).replace(/([千百])(?=[一二三四五六七八九]?千)/g,'$1 ');
  s=s.replace(/[\d〇零一二三四五六七八九十百千万]+/g,m=>/^\d+$/.test(m)?m:/[〇零一二三四五六七八九十百千]/.test(m)||/\d万/.test(m)?String(kanNum(m)):m);
@@ -983,8 +990,9 @@ function decodePair(str){const n=+str;if(VALID.ron.has(n)||VALID.all.has(n))retu
  for(let k=3;k<=str.length-3;k++)tries.push([+str.slice(0,k),+str.slice(k)]);
  for(const [a,b] of tries)if(VALID.pair.has(a+'-'+b))return {ko:a,oya:b};return null}
 function countSeq(str){const toks=String(str).match(/\d+/g)||[];
+ if(toks.length===2&&+toks[0]>=10&&+toks[0]%10===0&&+toks[1]>0&&+toks[1]<10)return +toks[0]+ +toks[1];
  if(toks.length>=2){for(let i=1;i<toks.length;i++)if(+toks[i]!==+toks[i-1]+1)return null;return +toks[toks.length-1]}
- if(toks.length===1){const d=toks[0];if(d.length>=2&&d.length<=10){for(let i=1;i<d.length;i++)if(+d[i]!==+d[i-1]+1)return null;return +d[d.length-1]}}
+ if(toks.length===1){const d=toks[0];if(d.length>=3&&d.length<=10){for(let i=1;i<d.length;i++)if(+d[i]!==+d[i-1]+1)return null;return +d[d.length-1]}}
  return null}
 function parseUtter(raw,strict){
  let t=normText(raw);const len=t.replace(/\s/g,'').length;
