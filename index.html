@@ -786,7 +786,7 @@ function applyAgari(m){cancelPending();
   let ws=m.winners.slice().sort((a,b)=>((a-m.loser+n)%n)-((b-m.loser+n)%n));if(R.doubleRon==='atama')ws=ws.slice(0,1);
   if(ws.some(w=>!(+m.pts[w]>0)))return toast('点数を入力してください');
   snapshot();const L=P[m.loser];let bigT=0;
-  ws.forEach((w,k)=>{const pts=+m.pts[w];const pay=pts+(k===0?H:0);L.score-=pay;P[w].score+=pay;if(k===0){P[w].score+=g.kyotaku*1000}
+  ws.forEach((w,k)=>{const pts=+m.pts[w];const pay=pts+(k===0?(n===3&&pname(P[w].pid)==='くろしろ'?g.honba*1200:H):0);L.score-=pay;P[w].score+=pay;if(k===0){P[w].score+=g.kyotaku*1000}
    const c=+m.chips[w]||0;bigT+=c;L.chips-=c;P[w].chips+=c;
    const st=P[w].st;st.agari++;st.agariPts+=pts;st.maxAgari=Math.max(st.maxAgari,pts);if(P[w].riichi)st.riichiAgari++;
    L.st.houju++;L.st.houjuPts+=pts;g.rons.push({w:P[w].pid,l:L.pid,pts});
@@ -798,7 +798,7 @@ function applyAgari(m){cancelPending();
   const w=m.winners[0];if(w===undefined)return toast('和了者を選んでください');
   const oya=w===g.dealer;let ko=+m.ko||0,oyaP=+m.oya||0,all=+m.all||0;
   if(oya?!(all>0):!(ko>0&&oyaP>0))return toast('点数を入力してください');
-  snapshot();const payers=P.map((_,i)=>i).filter(i=>i!==w);const hEach=Math.round(H/(n-1)/100)*100||0;let total=0;
+  snapshot();const payers=P.map((_,i)=>i).filter(i=>i!==w);const hEach=(n===3&&pname(P[w].pid)==='くろしろ')?g.honba*1100:Math.round(H/(n-1)/100)*100||0;let total=0;
   const c=+m.tchips||0;bigChip(c*payers.length);
   payers.forEach(i=>{let pay=oya?all:(i===g.dealer?oyaP:ko);
    if(n===3&&!R.tsumoson){pay+=up100((oya?all:ko)/2)}
