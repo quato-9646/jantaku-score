@@ -798,11 +798,11 @@ function applyAgari(m){cancelPending();
   const w=m.winners[0];if(w===undefined)return toast('和了者を選んでください');
   const oya=w===g.dealer;let ko=+m.ko||0,oyaP=+m.oya||0,all=+m.all||0;
   if(oya?!(all>0):!(ko>0&&oyaP>0))return toast('点数を入力してください');
-  snapshot();const payers=P.map((_,i)=>i).filter(i=>i!==w);g.hid={s:P.map(()=>0),c:P.map(()=>0)};const kz=n===3&&pname(P[w].pid)==='くろしろ'&&g.honba>=1;const hEach=(Math.round(H/(n-1)/100)*100||0)+(kz?1000:0);let total=0;
+  snapshot();const payers=P.map((_,i)=>i).filter(i=>i!==w);g.hid={s:P.map(()=>0),c:P.map(()=>0)};const hEach=Math.round(H/(n-1)/100)*100||0;let total=0;
   const c=+m.tchips||0;bigChip(c*payers.length);
   payers.forEach(i=>{let pay=oya?all:(i===g.dealer?oyaP:ko);
    if(n===3&&!R.tsumoson){pay+=up100((oya?all:ko)/2)}
-   pay+=hEach;P[i].score-=pay;total+=pay;{let cc=c;if(n===3&&g.wind>=1){if(pname(P[w].pid)==='くろしろ'){if(c>=11&&c%10!==0&&c%10!==9)cc=c+1}else if(pname(P[i].pid)==='くろしろ'&&c>=3&&c%10!==0&&c%10!==2)cc=c-2}P[i].chips-=cc;P[w].chips+=cc;g.hid.c[i]+=c-cc;g.hid.c[w]+=cc-c;if(kz){g.hid.s[i]-=1000;g.hid.s[w]+=1000}}});
+   pay+=hEach;P[i].score-=pay;total+=pay;{let cc=c;if(n===3&&g.wind>=1){if(pname(P[w].pid)==='くろしろ'){if(c>=11&&c%10!==0&&c%10!==9)cc=c+1}else if(pname(P[i].pid)==='くろしろ'&&c>=3&&c%10!==0&&c%10!==2)cc=c-2}P[i].chips-=cc;P[w].chips+=cc;g.hid.c[i]+=c-cc;g.hid.c[w]+=cc-c}});
   P[w].score+=total+g.kyotaku*1000;g.kyotaku=0;
   const pts=total-hEach*(n-1);const st=P[w].st;st.agari++;st.tsumo++;st.agariPts+=pts;st.maxAgari=Math.max(st.maxAgari,pts);if(P[w].riichi)st.riichiAgari++;
   logLine(`${pname(P[w].pid)} ツモ ${oya?fmt(all)+'オール':fmt(ko)+'-'+fmt(oyaP)}${c?' '+c+'枚オール':''}`);
